@@ -100,7 +100,7 @@ users=collections.Counter(d for k in active for d in edges[k])
 nodes={}; skipped=[]
 for k in sorted(active-defs):
     f=cmds[k]
-    th=[r for r in members[k] if r["kind"]=="theorem" and r["startLine"] and r["userName"].split(".")[-1]==f["nameText"]]
+    th=[r for r in members[k] if r["kind"]=="theorem" and r["startLine"] and f["nameText"] and (r["userName"]==f["nameText"] or r["userName"].endswith("."+f["nameText"]))]
     if len(th)!=1 or not f["valStart"] or f["valKind"]!="simple":
         skipped.append({"command":list(k),"reason":"not a single simple theorem"}); continue
     r=th[0]; n=r["userName"]
