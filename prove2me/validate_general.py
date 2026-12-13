@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Generalized isolated declaration replay. Offline; no platform writes.
+Uses the verified compiler ranges and candidate plan. The scoped stubs here
+are local type-audit inputs, not claimed to be accepted API formal_statement.
+"""
+import collections,json,re,subprocess,sys,traceback
+from pathlib import Path
+facts=Path(sys.argv[1]); report=Path(sys.argv[2]); report.mkdir(parents=True,exist_ok=True)
+plan=json.loads((report/"plan.json").read_text())
+rows=[json.loads(l) for l in (facts/"decl_graph.jsonl").read_text().splitlines() if l.strip()]
+graph={r["name"]:r for r in rows}
+modules=sorted({r["module"] for r in rows})
+byuser=collections.defaultdict(list)
+for r in rows:byuser[r["userName"]].append(r)
+nodes={n["name"]:n for n in plan["nodes"]}
+assert len(nodes)==193
+definitions=collections.defaultdict(set)
+for m,i in plan["definition_command_ids"]:definitions[m].add(i)
+sources={};commands={};refs={};members=collections.defaultdict(list);project_imports={};external_imports={}
+for m in modules:
+    data=Path(*m.split(".")).with_suffix(".lean").read_bytes()
+    sources[m]=data
+    fs=[json.loads(l) for l in (facts/"sketch"/(m+".jsonl")).read_text().splitlines() if l.strip()]
+    commands[m]=[f for f in fs if f["kind"]=="decl"]
+    refs[m]=[f for f in fs if f["kind"]=="ref"]
+    imports=re.findall(r"(?m)^(?:public )?import ([A-Za-z0-9_.]+)[ \t]*$",data.decode())
+    project_imports[m]=set(imports)&set(modules)
+    external_imports[m]=set(imports)-set(modules)
+    for r in rows:
+        if r["module"]!=m or not r["startLine"]:continue
+        hits=[i for i,f in enumerate(commands[m]) if f["declStart"]["line"]<=r["startLine"]<=f["declEnd"]["line"]]
+        if len(hits)==1:members[m,hits[0]].append(r)
+order=[];remaining=set(modules)
+while remaining:
+    ready=sorted(m for m in remaining if project_imports[m]<=set(order))
+    assert ready,remaining
+    order+=ready;remaining-=set(ready)
+ancestors={}
+for m in order:ancestors[m]={m}|set().union(*(ancestors[d] for d in project_imports[m]))
+def slug(n):return n.replace(".","_")
+def defmod(m):return "Definitions.Def_FourCubesMinimum_"+slug(m)
+def thm(n):return "Theorems.Thm_"+slug(n)
+def sol(n):return "Solutions.Sol_"+slug(n)
+def dump(p,obj):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+def bounds(f):return f["declStart"]["offset"],f["declEnd"]["offset"]
+def resolve(n,m):
+    if n in graph:return graph[n]
+    if n.startswith("_private."):
+        candidates=[r for u,rs in byuser.items() if n.endswith("."+u) for r in rs if r["module"]==m]
+        if len(candidates)==1:return candidates[0]
+    return None
+# Expose definition-side privates, with compiler-range renames only where
+# exposing the short user name would collide. Keep all proof-only privates.
+defmembers=[r for m,ids in definitions.items() for i in ids for r in members[m,i]]
+names=collections.Counter(r["userName"] for r in defmembers)
+public_names={r["userName"] for r in rows if not r["isPrivate"]}
+renames={}
+for m,ids in definitions.items():
+    for i in ids:
+        f=commands[m][i]
+        if not f["privateTok"]:continue
+        rs=[r for r in members[m,i] if r["isPrivate"] and f["nameText"] and (r["userName"]==f["nameText"] or r["userName"].endswith("."+f["nameText"]))]
+        if len(rs)==1:
+            r=rs[0]
+            if names[r["userName"]]>1 or r["userName"] in public_names:
+                suffix="p2m_"+slug(m)+"_"+f["nameText"].replace(".","_")
+                renames[r["name"]]=suffix
+dump(report/"private-rename-map.json",renames)
+def apply(data,edits):
+    # Deduplicate identical oracle references and reject overlapping edits.
+    end=len(data)
+    for a,b,s in sorted(set(edits),reverse=True):
+        assert 0<=a<=b<=end,("overlapping edit",a,b,end)
+        data=data[:a]+s+data[b:];end=a
+    return data
+def binding(m,i,n):
+    f=commands[m][i];a,b=bounds(f);v=f["valStart"]["offset"] if f["valStart"] else b
+    hits=set()
+    for rr in refs[m]:
+        x,y=rr["start"]["offset"],rr["end"]["offset"]
+        if not (a<=x<=y<=v):continue
+        r=resolve(rr["const"],m)
+        if r and r["name"]==n and sources[m][x:y].decode()==f["nameText"]:hits.add((x,y))
+    assert len(hits)==1,("binding",m,i,n,hits)
+    return hits.pop()
+def strip_headers(s):
+    # Strip only initial module-system marker; all declaration scopes retained.
+    s=re.sub(r"(?m)^module[ \t]*\n","",s,count=1)
+    s=re.sub(r"(?m)^public section[ \t]*\n","",s)
+    return re.sub(r"(?m)^(?:public )?import [A-Za-z0-9_.]+[ \t]*\n","",s)
+def skeleton(m,keep,mode,target=None):
+    data=sources[m];edits=[]
+    for i,f in enumerate(commands[m]):
+        a,b=bounds(f)
+        if i not in keep:edits.append((a,b,b""));continue
+        if mode=="def" and f["privateTok"]:
+            tok=f["privateTok"];edits.append((tok["start"]["offset"],tok["end"]["offset"],b""))
+        if mode in ("solution","replay") and (target is None or i!=target["command"]):
+            # Proof-only public helpers are private to this generated file,
+            # preventing repeated helpers in imported replay modules.
+            if not f["privateTok"]:
+                rs=[r for r in members[m,i] if r["kind"]=="theorem" and f["nameText"] and (r["userName"]==f["nameText"] or r["userName"].endswith("."+f["nameText"]))]
+                assert len(rs)==1,("helper binder",m,i)
+                x,y=binding(m,i,rs[0]["name"])
+                prefix=next((t for t in (b"theorem ",b"lemma ") if data[x-len(t):x]==t),None)
+                assert prefix,("helper keyword",m,i,data[max(a,x-32):x])
+                edits.append((x-len(prefix),x-len(prefix),b"private "))
+        if target and i==target["command"]:
+            if mode=="solution":
+                x,y=binding(m,i,target["name"]);edits.append((x,y,b"_root_.solution"))
+            if mode=="stub":
+                v=f["valStart"]["offset"];assert data[v:v+2]==b":="
+                edits.append((v,b,b":= by sorry"))
+        # Only references inside preserved text; stub bodies are removed.
+        limit=f["valStart"]["offset"] if mode=="stub" and target and i==target["command"] else b
+        for rr in refs[m]:
+            x,y=rr["start"]["offset"],rr["end"]["offset"]
+            if not a<=x<=y<=limit:continue
+            r=resolve(rr["const"],m)
+            if not r or r["name"] not in renames:continue
+            raw=data[x:y].decode()
+            # Replace an exact compiler-recorded reference, including binding.
+            # Refuse projection or composite syntax rather than guess.
+            short=r["userName"].split(".")[-1]
+            assert raw==short or raw==r["userName"] or raw=="_root_."+r["userName"],("rename range",m,raw,r["userName"])
+            edits.append((x,y,renames[r["name"]].encode()))
+    return strip_headers(apply(data,edits).decode())
+def header(ms,ds,children=()):
+    imps=sorted(set().union(*(external_imports[m] for m in ms)))
+    imps += [defmod(m) for m in order if m in ds]
+    imps += [thm(n) for n in sorted(children)]
+    assert not set(imps)&set(modules),"original project import leaked"
+    return "".join("import "+m+"\n" for m in dict.fromkeys(imps))+"\n"
+def scoped(s):
+    return "\nsection\n"+s+"\nend\n"
+def write(mod,code):
+    p=Path(*mod.split(".")).with_suffix(".lean");p.parent.mkdir(parents=True,exist_ok=True);p.write_text(code,encoding="utf-8");return p
+def run(cmd,log):
+    r=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8")
+    log.parent.mkdir(parents=True,exist_ok=True);log.write_text(r.stdout,encoding="utf-8")
+    if r.returncode:
+        print(r.stdout[-7000:],flush=True);raise RuntimeError(("command failed",cmd,r.returncode))
+    return r.stdout
+def compile(mod,p,log):
+    out=Path(".lake/build/lib/lean",*mod.split(".")).with_suffix(".olean");out.parent.mkdir(parents=True,exist_ok=True)
+    run(["lake","env","lean","-o",str(out),str(p)],log)
+def remove(mod):
+    Path(".lake/build/lib/lean",*mod.split(".")).with_suffix(".olean").unlink(missing_ok=True)
+def check_axioms(text,name):
+    m=re.search(r"'"+re.escape(name)+r"' depends on axioms:\s*\[([^\]]*)\]",text)
+    if m: actual={x.strip() for x in m[1].split(",") if x.strip()}
+    else:
+        assert "'"+name+"' does not depend on any axioms" in text,(name,text)
+        actual=set()
+    assert actual<={"propext","Classical.choice","Quot.sound"},(name,actual)
+    return sorted(actual)
+defs_ok=set();passed=set();defresults=[];results=[]
+def save():
+    dump(report/"definitions-results.json",defresults);dump(report/"node-results.json",results)
+    dump(report/"general-summary.json",{"definition_modules":len(definitions),"definition_passed":len(defs_ok),"definition_failed":sum(r["status"]=="failed" for r in defresults),"definition_blocked":sum(r["status"]=="blocked" for r in defresults),"nodes":len(nodes),"passed":len(passed),"failed":sum(r["status"]=="failed" for r in results),"blocked":sum(r["status"]=="blocked" for r in results),"private":True,"platform_submitted":False})
+# Candidate definitions compile independently in import order. No theorem stub imports.
+for m in order:
+    if m not in definitions:continue
+    ds=(ancestors[m]-{m})&set(definitions)
+    d=report/"definition-bundles"/slug(m);d.mkdir(parents=True,exist_ok=True)
+    if ds-defs_ok:
+        defresults.append({"module":m,"status":"blocked","blocked_by":sorted(ds-defs_ok)})
+        print("DEF_BLOCKED",m,flush=True);save();continue
+    try:
+        code=header(ancestors[m],ds)+skeleton(m,definitions[m],"def")
+        (d/"definition.lean").write_text(code)
+        compile(defmod(m),write(defmod(m),code),d/"compile.log")
+        # Every retained primary declaration is checked in the proved bundle.
+        check_names=[]
+        for i in sorted(definitions[m]):
+            f=commands[m][i]
+            for r in members[m,i]:
+                if not f["nameText"] or not (r["userName"]==f["nameText"] or r["userName"].endswith("."+f["nameText"])):continue
+                n=r["userName"]
+                if r["name"] in renames:n=n.rsplit(".",1)[0]+"."+renames[r["name"]]
+                check_names.append(n)
+        check_names=sorted(set(check_names))
+        a=d/"axioms.lean";a.write_text("import "+defmod(m)+"\n"+"".join("#print axioms "+n+"\n" for n in check_names))
+        log=run(["lake","env","lean",str(a)],d/"axioms.log")
+        for n in check_names:check_axioms(log,n)
+        defs_ok.add(m);defresults.append({"module":m,"status":"passed","audited_names":len(check_names)})
+        print("DEF_PASS",m,len(check_names),flush=True)
+    except Exception as e:
+        remove(defmod(m));defresults.append({"module":m,"status":"failed","error":str(e),"traceback":traceback.format_exc()})
+        print("DEF_FAIL",m,str(e),flush=True)
+    save()
+def node_replay(n):
+    name=n["name"];m=n["module"];d=report/"general-nodes"/slug(name);d.mkdir(parents=True,exist_ok=True)
+    helpers=collections.defaultdict(set)
+    for mm,i in n["inline_commands"]:helpers[mm].add(i)
+    used={m}|set(helpers)
+    ms=set().union(*(ancestors[a] for a in used))
+    ds=ms&set(definitions)
+    missing_defs=ds-defs_ok;missing=set(n["children"])-passed
+    if missing_defs or missing:
+        return {"name":name,"status":"blocked","definitions":sorted(missing_defs),"children":sorted(missing)}
+    pre=header(ms,ds,n["children"])
+    # Stub compiled in original scope, for local type comparison only.
+    stub=pre+skeleton(m,{n["command"]},"stub",n)
+    codes={"stub":stub}
+    for mode in ("solution","replay"):
+        parts=[]
+        for mm in order:
+            if mm not in used:continue
+            keep=helpers[mm]|({n["command"]} if mm==m else set())
+            parts.append(scoped(skeleton(mm,keep,mode,n if mm==m else None)))
+        codes[mode]=pre+"".join(parts)
+    for key,code in codes.items():(d/(key+".lean")).write_text(code)
+    compile(thm(name),write(thm(name),stub),d/"stub-compile.log")
+    orig=d/"original-check.lean";orig.write_text("import "+m+"\nset_option pp.fullNames true\nset_option pp.universes true\n#check "+name+"\n")
+    stage=d/"staged-check.lean";stage.write_text("import "+thm(name)+"\nset_option pp.fullNames true\nset_option pp.universes true\n#check "+name+"\n")
+    o=run(["lake","env","lean",str(orig)],d/"original-type.txt").strip()
+    s=run(["lake","env","lean",str(stage)],d/"staged-type.txt").strip()
+    assert o==s,("original/staged type printout differs",name)
+    compile(sol(name),write(sol(name),codes["solution"]),d/"solution-compile.log")
+    audit=d/"solution-audit.lean"
+    audit.write_text("import "+thm(name)+"\nimport "+sol(name)+"\nopen Lean Meta in\nrun_meta do\n  let t ← getConstInfo "+chr(96)+name+"\n  let s ← getConstInfo "+chr(96)+"solution\n  unless (← isDefEq t.type s.type) do\n    throwError \"Solution and challenge types differ\"\n#print axioms solution\n")
+    ax=check_axioms(run(["lake","env","lean",str(audit)],d/"solution-audit.log"),"solution")
+    compile(thm(name),write(thm(name),codes["replay"]),d/"replay-compile.log")
+    rp=d/"replay-audit.lean";rp.write_text("import "+thm(name)+"\n#print axioms "+name+"\n")
+    rax=check_axioms(run(["lake","env","lean",str(rp)],d/"replay-audit.log"),name)
+    return {"name":name,"status":"passed","type_printouts":"identical","solution_type":"defeq","axioms":ax,"replay_axioms":rax,"original_project_imports":False}
+for name in plan["upload_order"]:
+    try:
+        r=node_replay(nodes[name])
+        if r["status"]=="passed":passed.add(name)
+        print("NODE_"+r["status"].upper(),name,flush=True)
+    except Exception as e:
+        remove(thm(name));remove(sol(name))
+        r={"name":name,"status":"failed","error":str(e),"traceback":traceback.format_exc()}
+        print("NODE_FAIL",name,str(e),flush=True)
+    results.append(r);save()
+print("GENERAL_SUMMARY", (report/"general-summary.json").read_text(),flush=True)
+if len(passed)!=len(nodes) or len(defs_ok)!=len(definitions):raise SystemExit(1)
+dump(report/"GENERAL_REPLAY_PASS.json",{"nodes":results,"definitions":defresults,"private":True,"platform_submitted":False})
