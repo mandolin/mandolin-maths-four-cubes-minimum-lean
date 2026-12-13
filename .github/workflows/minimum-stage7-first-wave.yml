@@ -1,0 +1,55 @@
+name: Minimum proof - private first wave and collision preparation
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/minimum-stage7-first-wave.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: minimum-stage7-first-wave
+  cancel-in-progress: false
+jobs:
+  first-wave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout private source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Recover authenticated and compiled draft evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p first-wave-report
+          for id in 16693020456 16694461914; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+              "https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python3 -m py_compile prove2me/prepare_first_wave.py prove2me/minimum_api.py prove2me/minimum_resume.py prove2me/stage_first_wave.py
+          python3 prove2me/prepare_first_wave.py 16693020456.zip 16694461914.zip first-wave-report | tee first-wave-report/preparation.log
+      - name: Preserve collision-adjusted draft before submission
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: minimum-collision-adjusted-draft
+          path: first-wave-report/
+          retention-days: 30
+      - name: Submit reviewed first wave privately and reconcile exact server records
+        env:
+          PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
+        run: |
+          set -euo pipefail
+          python3 prove2me/stage_first_wave.py first-wave-report/first-wave.json first-wave-report/submission 2>&1 | tee first-wave-report/submission.log
+      - name: Save private submission status
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: minimum-first-wave-status
+          path: first-wave-report/
+          if-no-files-found: warn
+          retention-days: 30
