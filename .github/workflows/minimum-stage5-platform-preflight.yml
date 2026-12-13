@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 prove2me/prepare_platform_draft.py validated.zip platform-preflight | tee platform-preflight/prepare.log
-      - name: Read-only authenticated catalog check (no node creation)
+      - name: Read-only authenticated catalog check after repository secret configuration
         env:
           PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
         run: |
