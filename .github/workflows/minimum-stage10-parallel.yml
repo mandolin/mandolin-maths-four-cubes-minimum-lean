@@ -1,0 +1,126 @@
+name: Minimum proof - bounded parallel continuation and direct repair
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/minimum-stage10-parallel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: minimum-private-upload
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Recover pinned private ledgers and prepare audited nodes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 16695631607 16697397238 16699915636 16698630961; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+              "https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python3 -m py_compile prove2me/prepare_parallel.py prove2me/parallel_continue.py prove2me/repair_pole.py
+          python3 prove2me/prepare_parallel.py prepared
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        id: prepared
+        with:
+          name: minimum-parallel-prepared
+          path: prepared/
+          retention-days: 30
+    outputs:
+      artifact: ${{ steps.prepared.outputs.artifact-id }}
+  independent:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Download current run's prepared payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREPARED_ID: ${{ needs.prepare.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/artifacts/$PREPARED_ID/zip" -o prepared.zip
+          unzip -q prepared.zip -d prepared
+      - name: Reconcile accepted nodes and proceed with four workers
+        env:
+          PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p parallel-report
+          python3 prove2me/parallel_continue.py prepared parallel-report 2>&1 | tee parallel-report/run.log
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: minimum-parallel-status
+          path: parallel-report/
+          retention-days: 30
+  repair:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Download current run's prepared payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREPARED_ID: ${{ needs.prepare.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/artifacts/$PREPARED_ID/zip" -o prepared.zip
+          unzip -q prepared.zip -d prepared
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+      - name: Audit direct proof without platform theorem imports
+        run: |
+          set -euo pipefail
+          mkdir -p repair-report
+          lake exe cache get
+          mkdir -p .lake/build/lib/lean/MinimumRepair
+          lake env lean -o .lake/build/lib/lean/MinimumRepair/Statement.olean prepared/statement.lean
+          lake env lean -o .lake/build/lib/lean/MinimumRepair/Direct.olean prepared/direct.lean
+          cat > repair-report/Audit.lean <<'LEAN'
+          import MinimumRepair.Statement
+          import MinimumRepair.Direct
+          open Lean Meta in
+          run_meta do
+            let t ← getConstInfo `FourCubes.Minimum.pole_residue_of_integral_generator
+            let s ← getConstInfo `solution
+            unless (← isDefEq t.type s.type) do
+              throwError "Direct proof type mismatch"
+          #print axioms solution
+          LEAN
+          lake env lean repair-report/Audit.lean 2>&1 | tee repair-report/lean-audit.log
+      - name: Reconcile original sketch and verify direct proof if needed
+        env:
+          PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
+        run: |
+          set -euo pipefail
+          python3 prove2me/repair_pole.py prepared repair-report 2>&1 | tee repair-report/repair.log
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: minimum-pole-direct-repair
+          path: repair-report/
+          if-no-files-found: warn
+          retention-days: 30
