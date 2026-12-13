@@ -66,6 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           lean prove2me/TypeAuditSupport.lean 2>&1 | tee stage4-report/type-audit-smoke.log
+          lean prove2me/LocalInstanceSmoke.lean 2>&1 | tee stage4-report/local-instance-smoke.log
+          grep -F LOCAL_INSTANCE_RESTORE_OK stage4-report/local-instance-smoke.log
       - name: Fetch required public definitions and build reference source
         run: |
           set -euo pipefail

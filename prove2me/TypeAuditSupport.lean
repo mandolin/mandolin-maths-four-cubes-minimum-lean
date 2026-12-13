@@ -31,4 +31,21 @@ partial def exprJson : Expr → Json
 def constTypeJson (ci : ConstantInfo) : Json :=
   Json.mkObj [("levels", toJson (ci.levelParams.map Name.toString)), ("type", exprJson ci.type)]
 
+-- Generated proof constants may be shared or duplicated by elaboration.
+-- Record their closed proposition types separately. Do not erase arbitrary
+-- subexpressions or treat an unchecked auxiliary name as equivalent.
+def constTypeAuditJson (ci : ConstantInfo) : Meta.MetaM Json := do
+  let mut aux : List (String × Json) := []
+  for n in ci.type.getUsedConstants do
+    if (n.toString.splitOn "._proof_").length > 1 then
+      let info ← getConstInfo n
+      match info with
+      | .thmInfo _ =>
+        if ← Meta.isProp info.type then
+          aux := (n.toString, constTypeJson info) :: aux
+      | _ => pure ()
+  return Json.mkObj [
+    ("levels", toJson (ci.levelParams.map Name.toString)),
+    ("type", exprJson ci.type), ("proof_aux", Json.mkObj aux)]
+
 end P2MTypeAudit

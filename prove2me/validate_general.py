@@ -100,7 +100,8 @@ def canonical_type(obj,constant_map):
 def type_check_source(module,name,output):
     return ("import "+module+"\n"+type_support+"\nset_option pp.fullNames true\nset_option pp.universes true\n#check "+name+"\n"
             +"open Lean Meta in\nrun_meta do\n  let ci ← getConstInfo "+chr(96)+name+"\n"
-            +"  IO.FS.writeFile "+json.dumps(str(output))+" (P2MTypeAudit.constTypeJson ci).compress\n")
+            +"  let data ← P2MTypeAudit.constTypeAuditJson ci\n"
+            +"  IO.FS.writeFile "+json.dumps(str(output))+" data.compress\n")
 def apply(data,edits):
     # Deduplicate identical oracle references and reject overlapping edits.
     end=len(data)
@@ -127,6 +128,22 @@ def skeleton(m,keep,mode,target=None):
     data=sources[m];edits=[]
     for i,f in enumerate(commands[m]):
         a,b=bounds(f)
+        # A local instance declaration has no exported instance registration:
+        # importing the bundle alone does not restore the original section.
+        # Name the original anonymous proof once and register that same
+        # constant locally at the compiler-recorded source position.
+        if m=="FourCubes.MinimumGcdTable" and f["declStart"]["line"]==168:
+            assert data[a:b].decode()=="local instance : Fact (Nat.Prime 43) := ⟨by decide⟩"
+            name="instFactPrimeOfNatNat_fourCubes"
+            assert [r["name"] for r in members[m,i]]==["FourCubes.Minimum."+name]
+            if mode=="def":
+                assert i in keep
+                pos=a+len(b"local instance")
+                edits.append((pos,pos,(" "+name).encode()))
+            else:
+                assert i not in keep
+                edits.append((a,b,("attribute [local instance] FourCubes.Minimum."+name).encode()))
+            continue
         if i not in keep:edits.append((a,b,b""));continue
         if mode=="def" and f["privateTok"]:
             tok=f["privateTok"];edits.append((tok["start"]["offset"],tok["end"]["offset"],b""))
@@ -229,6 +246,7 @@ for m in order:
                 n=r["userName"]
                 if r["name"] in renames:n=n.rsplit(".",1)[0]+"."+renames[r["name"]]
                 check_names.append(n)
+        if m=="FourCubes.MinimumGcdTable":check_names.append("FourCubes.Minimum.instFactPrimeOfNatNat_fourCubes")
         check_names=sorted(set(check_names))
         a=d/"axioms.lean";a.write_text("import "+defmod(m)+"\n"+"".join("#print axioms "+n+"\n" for n in check_names))
         log=run(["lake","env","lean",str(a)],d/"axioms.log")
@@ -272,8 +290,25 @@ def node_replay(n):
     staged_canonical=canonical_type(staged_type,{})
     dump(d/"original-canonical-type.json",original_canonical)
     dump(d/"staged-canonical-type.json",staged_canonical)
-    assert original_canonical==staged_canonical,("original/staged kernel type differs after explicit name transport",name)
-    dump(d/"type-comparison.json",{"kernel_structure":"identical under explicit name transport and alpha-renaming","pretty_printouts_equal":o==s})
+    # The sole additional equality is Lean's proof irrelevance, restricted
+    # to kernel-confirmed theorem auxiliaries with equal transported types
+    # AND equal application arguments. No name-only exemptions.
+    oa={exposed.get(k,k):v for k,v in original_type["proof_aux"].items()}
+    sa=staged_type["proof_aux"]
+    proof_pairs=set()
+    def same(x,y):
+        if x==y:return True
+        if not isinstance(x,list) or not isinstance(y,list) or len(x)!=len(y):return False
+        if len(x)==3 and x[0]==y[0]=="const" and x[1]!=y[1]:
+            a,b=x[1],y[1]
+            if a not in oa or b not in sa or x[2]!=y[2]:return False
+            if canonical_type(oa[a],exposed)!=canonical_type(sa[b],{}):return False
+            proof_pairs.add((a,b))
+            return True
+        return all(same(a,b) for a,b in zip(x,y))
+    assert original_canonical["level_count"]==staged_canonical["level_count"],("universe count differs",name)
+    assert same(original_canonical["type"],staged_canonical["type"]),("original/staged kernel type differs after explicit name and proof-aux transport",name)
+    dump(d/"type-comparison.json",{"kernel_structure":"identical under explicit name transport, alpha-renaming and checked proof irrelevance","proof_aux_pairs":sorted(proof_pairs),"pretty_printouts_equal":o==s})
     compile(sol(name),write(sol(name),codes["solution"]),d/"solution-compile.log")
     audit=d/"solution-audit.lean"
     audit.write_text("import "+thm(name)+"\nimport "+sol(name)+"\nopen Lean Meta in\nrun_meta do\n  let t ← getConstInfo "+chr(96)+name+"\n  let s ← getConstInfo "+chr(96)+"solution\n  unless (← isDefEq t.type s.type) do\n    throwError \"Solution and challenge types differ\"\n#print axioms solution\n")
@@ -281,8 +316,23 @@ def node_replay(n):
     compile(thm(name),write(thm(name),codes["replay"]),d/"replay-compile.log")
     rp=d/"replay-audit.lean";rp.write_text("import "+thm(name)+"\n#print axioms "+name+"\n")
     rax=check_axioms(run(["lake","env","lean",str(rp)],d/"replay-audit.log"),name)
-    return {"name":name,"status":"passed","type_printouts":"identical" if o==s else "different; kernel structure checked","kernel_type":"identical after explicit name transport","solution_type":"defeq","axioms":ax,"replay_axioms":rax,"original_project_imports":False}
-for name in plan["upload_order"]:
+    return {"name":name,"status":"passed","type_printouts":"identical" if o==s else "different; kernel structure checked","kernel_type":"identical after explicit name and checked proof-aux transport","proof_aux_pairs":sorted(proof_pairs),"solution_type":"defeq","axioms":ax,"replay_axioms":rax,"original_project_imports":False}
+# Check the three previously failing roots (and their complete prerequisite
+# closure) first, without violating the planner's topological order.
+priority={
+    "FourCubes.Minimum.minimum_integral_pencil_common_degree_le",
+    "FourCubes.Minimum.minimum_intersection_linear_shape",
+    "FourCubes.Minimum.finite_minimum_cover_gcd_family",
+}
+assert priority<=nodes.keys()
+todo=list(priority)
+while todo:
+    n=todo.pop()
+    for c in nodes[n]["children"]:
+        if c not in priority:priority.add(c);todo.append(c)
+replay_order=[n for n in plan["upload_order"] if n in priority]+[n for n in plan["upload_order"] if n not in priority]
+print("PRIORITY_NODE_COUNT",len(priority),flush=True)
+for name in replay_order:
     try:
         r=node_replay(nodes[name])
         if r["status"]=="passed":passed.add(name)
