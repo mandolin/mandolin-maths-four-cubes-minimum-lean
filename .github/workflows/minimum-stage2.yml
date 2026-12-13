@@ -1,0 +1,130 @@
+name: Minimum proof - stage 2 planning and closure
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/minimum-stage2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: minimum-stage2
+  cancel-in-progress: false
+jobs:
+  declaration-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout private source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download pinned stage-one compiler evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p stage2-report compiler-evidence
+          git diff --exit-code 25a146921be2073eea105332d30aa22cc43df7ac HEAD -- FourCubes FourCubes.lean POLY TauCeti ChebotarevBridge.lean lakefile.toml lake-manifest.json lean-toolchain prove2me/target.json
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/artifacts/16665704627/zip -o compiler-evidence.zip
+          echo '92029c9cda1b3ec8d8791eea03a20521ee4f155315da6885c3e07908bd8e852d  compiler-evidence.zip' | sha256sum --check --strict
+          unzip -q compiler-evidence.zip -d compiler-evidence
+          test -f compiler-evidence/.lake/prove2me/decl_graph.jsonl
+      - name: Classify commands and generate exact candidate source slices
+        run: |
+          set -euo pipefail
+          python3 prove2me/plan_declarations.py compiler-evidence/.lake/prove2me stage2-report | tee stage2-report/plan.log
+      - name: Preserve private decomposition candidate
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: minimum-stage2-declaration-plan
+          path: stage2-report/
+          if-no-files-found: warn
+          retention-days: 30
+  closed-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout private source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+      - name: Fetch both accepted upstream proofs, not statement stubs
+        run: |
+          set -euo pipefail
+          mkdir -p closure-report
+          test "$(tr -d '\r\n' < lean-toolchain)" = "leanprover/lean4:v4.33.1"
+          python3 - <<'PY'
+          import fetch_formalpedia as f
+          import json
+          from pathlib import Path
+          assert any(p.get('name')=='mathlib' and p.get('rev')=='0df444a360eaa60ab8c11dca51a86af692955474' for p in json.loads(Path('lake-manifest.json').read_text())['packages'])
+          assert json.loads(Path('prove2me/target.json').read_text())['private'] is True
+          f.ROOTS += ('Theorems.hex_54.hex_98.Thm_NumberField_Chebotarev_hasNaturalDensity_frobeniusPrimeSet',)
+          f.main()
+          PY
+          lean --version | tee closure-report/lean-version.txt
+          lake exe cache get 2>&1 | tee closure-report/mathlib-cache.log
+      - name: Build original proof and accepted Chebotarev dependency closure
+        run: |
+          set -euo pipefail
+          lake build 2>&1 | tee closure-report/build.log
+          lake build Theorems.hex_54.hex_98.Thm_NumberField_Chebotarev_hasNaturalDensity_frobeniusPrimeSet 2>&1 | tee closure-report/chebotarev-build.log
+      - name: Close final theorem and enforce standard axioms only
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('Prove2MeSolution.lean.in').read_text()
+          replacements={
+            'Theorems.Thm_TauCeti_tendsto_primeCount_univ_atTop':'Theorems.hex_04.hex_e0.Thm_TauCeti_tendsto_primeCount_univ_atTop',
+            'Theorems.Thm_NumberField_Chebotarev_hasNaturalDensity_frobeniusPrimeSet':'Theorems.hex_54.hex_98.Thm_NumberField_Chebotarev_hasNaturalDensity_frobeniusPrimeSet',
+          }
+          for a,b in replacements.items():
+            assert s.count(a)==1
+            s=s.replace(a,b)
+          s += '\n#check solution\n#print axioms TauCeti.tendsto_primeCount_univ_atTop\n#print axioms NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet\n'
+          Path('closure-report/ClosedSolution.lean').write_text(s)
+          PY
+          lake env lean closure-report/ClosedSolution.lean 2>&1 | tee closure-report/closed-axioms.log
+          python3 - <<'PY'
+          import re,json
+          from pathlib import Path
+          p=Path('closure-report')
+          s=(p/'closed-axioms.log').read_text()
+          allowed={'propext','Classical.choice','Quot.sound'}
+          results={}
+          for n in ('solution','TauCeti.tendsto_primeCount_univ_atTop','NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet'):
+            m=re.search(r"'"+re.escape(n)+r"' depends on axioms:\s*\[([^\]]*)\]",s)
+            if m:
+              axioms={x.strip() for x in m[1].split(',') if x.strip()}
+            else:
+              assert "'"+n+"' does not depend on any axioms" in s,n
+              axioms=set()
+            assert axioms<=allowed,(n,axioms-allowed)
+            results[n]=sorted(axioms)
+          (p/'PASS.json').write_text(json.dumps({'status':'closed replay passed','axioms':results,'platform_submission':False},indent=2))
+          print((p/'PASS.json').read_text())
+          PY
+      - name: Preserve private closure evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: minimum-stage2-closed-upstream
+          path: closure-report/
+          if-no-files-found: warn
+          retention-days: 30
