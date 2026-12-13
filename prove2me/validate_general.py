@@ -126,6 +126,19 @@ def skeleton(m,keep,mode,target=None):
             short=r["userName"].split(".")[-1]
             assert raw==short or raw==r["userName"] or raw=="_root_."+r["userName"],("rename range",m,raw,r["userName"])
             edits.append((x,y,renames[r["name"]].encode()))
+    # Scope commands (variable, local notation, attribute, include, etc.)
+    # are intentionally preserved by skeleton subtraction, but are outside
+    # the declaration spans. Rename their compiler-recorded references too.
+    spans=[bounds(f) for f in commands[m]]
+    for rr in refs[m]:
+        x,y=rr["start"]["offset"],rr["end"]["offset"]
+        if any(a<=x and y<=b for a,b in spans):continue
+        r=resolve(rr["const"],m)
+        if not r or r["name"] not in renames:continue
+        raw=data[x:y].decode()
+        short=r["userName"].split(".")[-1]
+        assert raw==short or raw==r["userName"] or raw=="_root_."+r["userName"],("scope rename range",m,raw,r["userName"])
+        edits.append((x,y,renames[r["name"]].encode()))
     return strip_headers(apply(data,edits).decode())
 def header(ms,ds,children=()):
     imps=sorted(set().union(*(external_imports[m] for m in ms)))
@@ -141,7 +154,9 @@ def run(cmd,log):
     r=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8")
     log.parent.mkdir(parents=True,exist_ok=True);log.write_text(r.stdout,encoding="utf-8")
     if r.returncode:
-        print(r.stdout[-7000:],flush=True);raise RuntimeError(("command failed",cmd,r.returncode))
+        print(r.stdout[:5000],flush=True)
+        if len(r.stdout)>5000:print(r.stdout[-7000:],flush=True)
+        raise RuntimeError(("command failed",cmd,r.returncode))
     return r.stdout
 def compile(mod,p,log):
     out=Path(".lake/build/lib/lean",*mod.split(".")).with_suffix(".olean");out.parent.mkdir(parents=True,exist_ok=True)

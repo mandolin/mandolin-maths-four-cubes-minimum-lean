@@ -80,7 +80,13 @@ for k,f in cmds.items():
                 if y<=v: types.add(n)
     edges[k]=to_commands(names)-{k}
     typeedges[k]=to_commands(types)-{k}
-active=to_commands(reachable)
+# The six public simp projection lemmas constitute the Eisenstein
+# arithmetic API. Some are used by simp's environment extension rather
+# than named references, so the dependency graph alone may omit them.
+structural_names={"FourCubes.Eisenstein."+n for n in ("mul_re","mul_im","add_re","add_im","sub_re","sub_im")}
+assert structural_names<=owners.keys()
+structural={owners[n] for n in structural_names}
+active=to_commands(reachable)|structural
 # Closure includes explicit elaborator references, e.g. simp arguments.
 todo=list(active)
 while todo:
@@ -88,7 +94,7 @@ while todo:
     for d in edges[k]-active:
         active.add(d); todo.append(d)
 # Candidate boundaries. Structural commands remain indivisible.
-defs={k for k in active if any(r["kind"]!="theorem" or r["isInstance"] for r in members[k])}
+defs={k for k in active if any(r["kind"]!="theorem" or r["isInstance"] for r in members[k])}|structural
 # Every statement prerequisite is definition material; do not import theorem stubs into a definition.
 for k in active: defs.update(typeedges[k])
 todo=list(defs)
