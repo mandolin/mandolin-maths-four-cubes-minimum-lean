@@ -68,6 +68,39 @@ for m,ids in definitions.items():
                 suffix="p2m_"+slug(m)+"_"+f["nameText"].replace(".","_")
                 renames[r["name"]]=suffix
 dump(report/"private-rename-map.json",renames)
+# Transport only constants whose private declaration is actually exposed by
+# a definition bundle. Never normalize arbitrary private names by spelling.
+exposed={}
+for m,ids in definitions.items():
+    for i in ids:
+        f=commands[m][i]
+        if not f["privateTok"]:continue
+        for r in members[m,i]:
+            if not r["isPrivate"] or not f["nameText"]:continue
+            if r["userName"]!=f["nameText"] and not r["userName"].endswith("."+f["nameText"]):continue
+            n=r["userName"]
+            if r["name"] in renames:n=n.rsplit(".",1)[0]+"."+renames[r["name"]]
+            exposed[r["name"]]=n
+assert len(set(exposed.values()))==len(exposed),("non-injective exposed name map",exposed)
+dump(report/"exposed-constant-map.json",exposed)
+type_support=Path("prove2me/TypeAuditSupport.lean").read_text(encoding="utf-8")
+def canonical_type(obj,constant_map):
+    universe={name:i for i,name in enumerate(obj["levels"])}
+    assert len(universe)==len(obj["levels"])
+    def walk(x):
+        if not isinstance(x,list):return x
+        if not x:return x
+        tag=x[0]
+        if tag in ("fvar","mvar","levelMVar"):
+            raise ValueError(("open kernel expression",x))
+        if tag=="param":return [tag,universe[x[1]]]
+        if tag in ("const","proj"):return [tag,constant_map.get(x[1],x[1])]+[walk(y) for y in x[2:]]
+        return [walk(y) for y in x]
+    return {"level_count":len(universe),"type":walk(obj["type"])}
+def type_check_source(module,name,output):
+    return ("import "+module+"\n"+type_support+"\nset_option pp.fullNames true\nset_option pp.universes true\n#check "+name+"\n"
+            +"open Lean Meta in\nrun_meta do\n  let ci ← getConstInfo "+chr(96)+name+"\n"
+            +"  IO.FS.writeFile "+json.dumps(str(output))+" (P2MTypeAudit.constTypeJson ci).compress\n")
 def apply(data,edits):
     # Deduplicate identical oracle references and reject overlapping edits.
     end=len(data)
@@ -229,11 +262,18 @@ def node_replay(n):
         codes[mode]=pre+"".join(parts)
     for key,code in codes.items():(d/(key+".lean")).write_text(code)
     compile(thm(name),write(thm(name),stub),d/"stub-compile.log")
-    orig=d/"original-check.lean";orig.write_text("import "+m+"\nset_option pp.fullNames true\nset_option pp.universes true\n#check "+name+"\n")
-    stage=d/"staged-check.lean";stage.write_text("import "+thm(name)+"\nset_option pp.fullNames true\nset_option pp.universes true\n#check "+name+"\n")
+    orig=d/"original-check.lean";orig.write_text(type_check_source(m,name,d/"original-kernel-type.json"),encoding="utf-8")
+    stage=d/"staged-check.lean";stage.write_text(type_check_source(thm(name),name,d/"staged-kernel-type.json"),encoding="utf-8")
     o=run(["lake","env","lean",str(orig)],d/"original-type.txt").strip()
     s=run(["lake","env","lean",str(stage)],d/"staged-type.txt").strip()
-    assert o==s,("original/staged type printout differs",name)
+    original_type=json.loads((d/"original-kernel-type.json").read_text())
+    staged_type=json.loads((d/"staged-kernel-type.json").read_text())
+    original_canonical=canonical_type(original_type,exposed)
+    staged_canonical=canonical_type(staged_type,{})
+    dump(d/"original-canonical-type.json",original_canonical)
+    dump(d/"staged-canonical-type.json",staged_canonical)
+    assert original_canonical==staged_canonical,("original/staged kernel type differs after explicit name transport",name)
+    dump(d/"type-comparison.json",{"kernel_structure":"identical under explicit name transport and alpha-renaming","pretty_printouts_equal":o==s})
     compile(sol(name),write(sol(name),codes["solution"]),d/"solution-compile.log")
     audit=d/"solution-audit.lean"
     audit.write_text("import "+thm(name)+"\nimport "+sol(name)+"\nopen Lean Meta in\nrun_meta do\n  let t ← getConstInfo "+chr(96)+name+"\n  let s ← getConstInfo "+chr(96)+"solution\n  unless (← isDefEq t.type s.type) do\n    throwError \"Solution and challenge types differ\"\n#print axioms solution\n")
@@ -241,7 +281,7 @@ def node_replay(n):
     compile(thm(name),write(thm(name),codes["replay"]),d/"replay-compile.log")
     rp=d/"replay-audit.lean";rp.write_text("import "+thm(name)+"\n#print axioms "+name+"\n")
     rax=check_axioms(run(["lake","env","lean",str(rp)],d/"replay-audit.log"),name)
-    return {"name":name,"status":"passed","type_printouts":"identical","solution_type":"defeq","axioms":ax,"replay_axioms":rax,"original_project_imports":False}
+    return {"name":name,"status":"passed","type_printouts":"identical" if o==s else "different; kernel structure checked","kernel_type":"identical after explicit name transport","solution_type":"defeq","axioms":ax,"replay_axioms":rax,"original_project_imports":False}
 for name in plan["upload_order"]:
     try:
         r=node_replay(nodes[name])

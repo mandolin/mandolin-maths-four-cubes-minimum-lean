@@ -1,0 +1,34 @@
+import Lean
+
+namespace P2MTypeAudit
+open Lean
+
+-- Serialize the elaborated kernel expression, not a pretty-printed type.
+-- Binder names and source metadata are intentionally ignored (alpha equality).
+-- Binder info, constants, projections, literals and levels are retained.
+partial def levelJson : Level → Json
+  | .zero => .arr #[.str "zero"]
+  | .succ l => .arr #[.str "succ", levelJson l]
+  | .max l r => .arr #[.str "max", levelJson l, levelJson r]
+  | .imax l r => .arr #[.str "imax", levelJson l, levelJson r]
+  | .param n => .arr #[.str "param", .str n.toString]
+  | .mvar n => .arr #[.str "levelMVar", .str (reprStr n)]
+
+partial def exprJson : Expr → Json
+  | .bvar i => .arr #[.str "bvar", toJson i]
+  | .fvar i => .arr #[.str "fvar", .str (reprStr i)]
+  | .mvar i => .arr #[.str "mvar", .str (reprStr i)]
+  | .sort l => .arr #[.str "sort", levelJson l]
+  | .const n ls => .arr #[.str "const", .str n.toString, .arr (ls.map levelJson).toArray]
+  | .app f a => .arr #[.str "app", exprJson f, exprJson a]
+  | .lam _ t b bi => .arr #[.str "lam", .str (reprStr bi), exprJson t, exprJson b]
+  | .forallE _ t b bi => .arr #[.str "forall", .str (reprStr bi), exprJson t, exprJson b]
+  | .letE _ t v b _ => .arr #[.str "let", exprJson t, exprJson v, exprJson b]
+  | .lit l => .arr #[.str "lit", .str (reprStr l)]
+  | .mdata _ e => exprJson e
+  | .proj n i e => .arr #[.str "proj", .str n.toString, toJson i, exprJson e]
+
+def constTypeJson (ci : ConstantInfo) : Json :=
+  Json.mkObj [("levels", toJson (ci.levelParams.map Name.toString)), ("type", exprJson ci.type)]
+
+end P2MTypeAudit

@@ -62,6 +62,10 @@ jobs:
           set -euo pipefail
           lean prove2me/ScopeExportSmoke.lean 2>&1 | tee stage4-report/scope-export-smoke.log
           grep -F 'ROOT_SOLUTION_SCOPE_OK' stage4-report/scope-export-smoke.log
+      - name: Check kernel type serializer before full replay
+        run: |
+          set -euo pipefail
+          lean prove2me/TypeAuditSupport.lean 2>&1 | tee stage4-report/type-audit-smoke.log
       - name: Fetch required public definitions and build reference source
         run: |
           set -euo pipefail
