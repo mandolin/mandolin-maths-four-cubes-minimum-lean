@@ -1,0 +1,48 @@
+name: Minimum proof - private third wave
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/minimum-stage9-third-wave.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: minimum-private-upload
+  cancel-in-progress: false
+jobs:
+  third-wave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout private source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Recover prior verified ledgers and renamed replay evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p third-wave-report
+          for id in 16695631607 16697397238 16698630961; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+              "https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python3 -m py_compile prove2me/stage_third_wave.py
+      - name: Reconcile 47 accepted nodes and submit reviewed third wave privately
+        env:
+          PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
+        run: |
+          set -euo pipefail
+          python3 prove2me/stage_third_wave.py 16695631607.zip 16697397238.zip 16698630961.zip third-wave-report 2>&1 | tee third-wave-report/staging.log
+      - name: Save private server ledger
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: minimum-third-wave-status
+          path: third-wave-report/
+          if-no-files-found: warn
+          retention-days: 30
