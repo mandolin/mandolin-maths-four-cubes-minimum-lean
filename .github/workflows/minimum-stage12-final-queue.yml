@@ -1,0 +1,48 @@
+name: Minimum proof - final private verification queue
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/minimum-stage12-final-queue.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: minimum-private-upload
+  cancel-in-progress: false
+jobs:
+  final-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Recover 147 accepted nodes and prepare the final 92
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p final-queue-report
+          for id in 16701416341 16695631607 16698630961; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+              "https://api.github.com/repos/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python3 -m py_compile prove2me/prepare_final_queue.py prove2me/run_final_queue.py
+          python3 prove2me/prepare_final_queue.py final-queue-report/prepared | tee final-queue-report/prepare.log
+      - name: Verify all ready nodes privately and close the unconditional target
+        env:
+          PROVE2ME_API_KEY: ${{ secrets.PROVE2ME_API_KEY }}
+        run: |
+          set -euo pipefail
+          python3 prove2me/run_final_queue.py final-queue-report/prepared final-queue-report/submission 2>&1 | tee final-queue-report/run.log
+          test -f final-queue-report/submission/FINAL_PROVED.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: minimum-final-queue-status
+          path: final-queue-report/
+          if-no-files-found: warn
+          retention-days: 30
