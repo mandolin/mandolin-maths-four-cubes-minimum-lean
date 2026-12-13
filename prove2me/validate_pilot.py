@@ -89,24 +89,30 @@ defmod="Definitions.Def_FourCubesMinimum_ChebotarevBridge"
 definition=old_headers(skeleton("ChebotarevBridge",{0}))
 compile(defmod,write(defmod,definition))
 (report/"definition.lean").write_text(definition)
-results=[]
-for name in plan["upload_order"]:
-    if name not in nodes:continue
+def validate_one(name):
     n=nodes[name];m=n["module"];k=slug(name);d=report/"nodes"/k;d.mkdir(parents=True,exist_ok=True)
     imps=[defmod] if m=="ChebotarevBridge" else []
     bare,ns=flatten(m,old_headers(skeleton(m,set())))
     preamble=addimports(bare,imps)
     if imps: preamble+="\nopen "+ns+"\n"
     statement=command(n,name,True)
-    # Keep helpers exactly in original namespace. Hoist only the main theorem.
+    # Keep the proof and its helpers in their original positions and scopes.
+    # The binder edit uses the compiler's reference range, not text matching.
     helpers={i for mm,i in n["inline_commands"] if mm==m}
     assert len(helpers)==len(n["inline_commands"]),(name,n["inline_commands"])
-    proofpre=addimports(old_headers(skeleton(m,helpers)),imps+[theorem(c) for c in n["children"]])
-    # A namespace exists if imports or a helper command provide it.
-    if imps or n["children"] or helpers:proofpre+="\nopen "+ns+"\n"
-    if m=="ChebotarevBridge":proofpre+="\nuniverse u\n"
-    solution=proofpre+"\n"+command(n,"solution",False)
-    replay=proofpre+"\n"+command(n,name,False)
+    data,fs,refs=read(m); f=fs[n["command"]]; a,b=bounds(f); v=f["valStart"]["offset"]
+    hits={(r["start"]["offset"],r["end"]["offset"]) for r in refs if r["const"]==name and a<=r["start"]["offset"]<=r["end"]["offset"]<=v and data[r["start"]["offset"]:r["end"]["offset"]].decode()==f["nameText"]}
+    assert len(hits)==1,(name,hits)
+    x,y=hits.pop()
+    assert data[x-8:x]==b"theorem ",(name,data[x-8:x])
+    local_name="p2m_proof_"+k
+    keep=helpers|{n["command"]}
+    edits=[(lo,hi,b"") for i,ff in enumerate(fs) if i not in keep for lo,hi in [bounds(ff)]]
+    proofbody=apply(data,edits+[(x,y,local_name.encode()),(x-8,x-8,b"private ")]).decode()
+    replaybody=apply(data,edits).decode()
+    imports=imps+[theorem(c) for c in n["children"]]
+    solution=addimports(old_headers(proofbody),imports)+"\n/-- Export the original scoped proof as the platform entry point. -/\ntheorem solution : _ := @"+ns+"."+local_name+"\n"
+    replay=addimports(old_headers(replaybody),imports)
     stub=preamble+"\n"+statement
     for fname,code in [("preamble.lean",preamble),("formal_statement.lean",statement),("solution.lean",solution),("replay.lean",replay)]:
         (d/fname).write_text(code)
@@ -132,8 +138,38 @@ run_meta do
     axioms=axiom_check(log)
     # Replace the local stub with the actual proof BEFORE downstream nodes.
     compile(theorem(name),write(theorem(name),replay))
-    results.append({"name":name,"original_staged_types":"identical","solution_type":"defeq","axioms":axioms})
+    p=d/"replay-audit.lean"
+    p.write_text("import "+theorem(name)+"\n#print axioms "+name+"\n")
+    replaylog=run(["lake","env","lean",str(p)])
+    (d/"replay-audit.log").write_text(replaylog)
+    replay_axioms=axiom_check(replaylog.replace("'"+name+"'","'solution'"))
+    return {"name":name,"original_staged_types":"identical","solution_type":"defeq","axioms":axioms,"replay_axioms":replay_axioms}
+
+results=[]; failures=[]; blocked=[]; passed=set()
+def save():
     (report/"pilot-progress.json").write_text(json.dumps(results,indent=2))
-    print("PASS",name,axioms,flush=True)
+    (report/"pilot-failures.json").write_text(json.dumps(failures,indent=2))
+    (report/"pilot-blocked.json").write_text(json.dumps(blocked,indent=2))
+    (report/"pilot-summary.json").write_text(json.dumps({"total":len(nodes),"passed":len(results),"failed":len(failures),"blocked":len(blocked),"private":True,"platform_submitted":False},indent=2))
+for name in plan["upload_order"]:
+    if name not in nodes:continue
+    missing=sorted(set(nodes[name]["children"])-passed)
+    if missing:
+        blocked.append({"name":name,"blocked_by":missing})
+        print("BLOCKED",name,missing,flush=True); save(); continue
+    try:
+        result=validate_one(name)
+        results.append(result);passed.add(name)
+        print("PASS",name,result["axioms"],flush=True)
+    except Exception as e:
+        import traceback
+        failures.append({"name":name,"error":str(e),"traceback":traceback.format_exc()})
+        print("FAIL",name,str(e),flush=True)
+        # Never leave a stub from a failed node available as a dependency.
+        for mod in (theorem(name),sol(name)):
+            Path(".lake/build/lib/lean",*mod.split(".")).with_suffix(".olean").unlink(missing_ok=True)
+    save()
+print("PILOT_SUMMARY", (report/"pilot-summary.json").read_text(),flush=True)
+if failures or blocked: raise SystemExit(1)
 assert len(results)==len(nodes)
 (report/"PILOT_PASS.json").write_text(json.dumps({"nodes":results,"private":True,"platform_submitted":False},indent=2))
