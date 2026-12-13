@@ -57,6 +57,11 @@ jobs:
           lint: "false"
           use-mathlib-cache: "false"
           use-github-cache: "false"
+      - name: Gate absolute declaration names with a minimal Lean scope test
+        run: |
+          set -euo pipefail
+          lean prove2me/ScopeExportSmoke.lean 2>&1 | tee stage3-report/scope-export-smoke.log
+          grep -F 'ROOT_SOLUTION_SCOPE_OK' stage3-report/scope-export-smoke.log
       - name: Fetch required public definitions and build reference source
         run: |
           set -euo pipefail

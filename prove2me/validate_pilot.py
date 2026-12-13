@@ -105,13 +105,15 @@ def validate_one(name):
     assert len(hits)==1,(name,hits)
     x,y=hits.pop()
     assert data[x-8:x]==b"theorem ",(name,data[x-8:x])
-    local_name="p2m_proof_"+k
     keep=helpers|{n["command"]}
     edits=[(lo,hi,b"") for i,ff in enumerate(fs) if i not in keep for lo,hi in [bounds(ff)]]
-    proofbody=apply(data,edits+[(x,y,local_name.encode()),(x-8,x-8,b"private ")]).decode()
+    # Lean's absolute declaration name preserves the lexical namespace, local
+    # notation, opens and binders, yet produces the global constant solution.
+    # In particular the declaration has its original explicit type, not ": _".
+    proofbody=apply(data,edits+[(x,y,b"_root_.solution")]).decode()
     replaybody=apply(data,edits).decode()
     imports=imps+[theorem(c) for c in n["children"]]
-    solution=addimports(old_headers(proofbody),imports)+"\n/-- Export the original scoped proof as the platform entry point. -/\ntheorem solution : _ := @"+ns+"."+local_name+"\n"
+    solution=addimports(old_headers(proofbody),imports)
     replay=addimports(old_headers(replaybody),imports)
     stub=preamble+"\n"+statement
     for fname,code in [("preamble.lean",preamble),("formal_statement.lean",statement),("solution.lean",solution),("replay.lean",replay)]:
