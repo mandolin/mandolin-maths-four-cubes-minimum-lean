@@ -226,6 +226,22 @@ theorem minimum_rational_table_trdeg : trdeg ℚ minimumRationalTableField = 9 :
   let u : FractionRing MinimumTableCoordinateRing ≃ₐ[ℚ] minimumRationalTableField :=
     @RationalTableAux.ratAlgEquivOfRingEquiv _ _ _ _ _ _ r
   refine ⟨u, fun P => ?_⟩""")
+    # Run 49377225079: MinimumBranchDimension passed. The remaining
+    # MinimumTableVariety errors start at IsScalarTower.toAlgHom for the
+    # algebra-adjoin inclusion. Use the actual underlying inclusion map
+    # and prove compatibility over abstract rational-algebra instances.
+    if p.stem=="MinimumTableVariety":
+        replace_once("open MvPolynomial\n",
+                     """open MvPolynomial
+
+def MinimumTableVarietyAux_ratAlgHomOfRingHom {A D : Type*}
+    [Semiring A] [Semiring D] [Algebra ℚ A] [Algebra ℚ D]
+    (f : A →+* D) : A →ₐ[ℚ] D :=
+  { f with commutes' := fun c => f.map_rat_algebraMap c }
+""")
+        replace_once("  let i : A →ₐ[ℚ] S := IsScalarTower.toAlgHom ℚ A S",
+                     """  let i : A →ₐ[ℚ] S :=
+    @MinimumTableVarietyAux_ratAlgHomOfRingHom _ _ _ _ _ _ (algebraMap A S)""")
     # Convert remaining imports and headers for the module system.
     # All project imports are single-line imports. Keep the initial licence
     # comments before the module marker and preserve unaffected proof bodies.
