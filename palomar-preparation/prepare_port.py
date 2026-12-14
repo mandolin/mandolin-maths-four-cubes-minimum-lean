@@ -256,6 +256,11 @@ def MinimumTableVarietyAux_ratAlgHomOfRingHom {A D : Type*}
       ext j
       simp only [AlgHom.comp_apply, aeval_X]
       exact hw j""")
+    # Run 49384366915: coeff_zero rewrites the coefficient function.
+    # Reduce its application at the chosen monomial as well.
+    if p.stem=="MinimumIntegerValuedCover":
+        replace_once("    rw [← coeff_map, hzero, MvPolynomial.coeff_zero]",
+                     "    rw [← coeff_map, hzero, MvPolynomial.coeff_zero] <;> rfl")
     # Convert remaining imports and headers for the module system.
     # All project imports are single-line imports. Keep the initial licence
     # comments before the module marker and preserve unaffected proof bodies.
