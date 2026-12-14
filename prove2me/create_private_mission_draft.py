@@ -75,9 +75,11 @@ try:
         rows=api.lookup({"kind":"theorem","name":n})
         require(len(rows)==1 and rows[0].get("theorem_id")==rid and rows[0].get("visibility")=="private" and rows[0].get("status")=="Proved" and rows[0].get("mathlib_rev")==ENV and not rows[0].get("deprecated_at"),n+": expected private proved record unavailable")
     # Do not duplicate a live mission or another proposal for this paper.
-    missions=api.call("/missions?"+urlencode({"q":"Minimum Number of Free Integer Parameters","limit":100,"offset":0}))
-    require(isinstance(missions.get("missions"),list) and missions.get("total",0)<=100,"Mission search incomplete")
-    existing=[m for m in missions["missions"] if m.get("name")==name or any(g.get("theorem_id")==ids[goal] for g in m.get("goals",[]))]
+    # A full title (>8 words) requests literal-title matching per the
+    # documented API. Paginate even if the endpoint returns fuzzy hits.
+    missions=page_rows(api,"/missions",{"q":name},("missions","items","results"))
+    print("MISSION_SEARCH_ROWS",len(missions),flush=True)
+    existing=[m for m in missions if m.get("name")==name or any(g.get("theorem_id")==ids[goal] for g in m.get("goals",[]))]
     require(len(existing)<=1,"Multiple matching missions")
     if existing:
         m=existing[0]
