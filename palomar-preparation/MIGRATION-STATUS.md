@@ -1,7 +1,7 @@
-# Migration status — 2026-12-14
+# Migration status — 2026-12-14, after run 49360143984
 
-Run 49357487756 confirmed successful compilation of both pinned upstream theorems with exactly the three standard axioms, and of FiniteFieldElimination, PolynomialShear, IntegerSieveProduct, ChebotarevBridge and HilbertIntegral after their compatibility repairs.
+Verified in run 49360143984: Forward and all five earlier repaired modules built successfully; both pinned Tau Ceti theorems passed the three-standard-axiom audit. The pinned upstream cache was saved successfully (46,320,709 bytes).
 
-The only reported failed module was FourCubes.Forward. The first error was a private SixFactors structure used by public formula helpers. The follow-on errors involved unresolved projections and elaboration. This revision exposes that structure, matching the already registered main-paper port, and specifies integer zeros at its six degenerate-factor equalities. No defining expression, theorem statement or proof assumption is changed. Remaining compatibility errors must be assessed from the next full compile.
+The two failed targets were MinimumGradedSquare and MinimumGcdTable. This revision replaces scalar-zero cancellation by an explicit field inverse argument, qualifies MvPolynomial.coeff_zero, and gives the 20 formerly private GcdTable definitions and abbreviations unique public names. Their mathematical definitions and the original public theorem statements are preserved. The next run builds FourCubes and Solution together to report failures in independent subtrees too.
 
-A cache keyed to the immutable Lean/Tau Ceti/Mathlib versions is used only for repeat diagnostic builds; the upstream axiom audit runs every time. The final registry submission must use the actual source and pass the official independent-kernel verification. The original main branch stays untouched.
+This is a diagnostic candidate only; the new repairs are not yet verified. The accepted Prove2Me main branch and all its proof source files remain unchanged.

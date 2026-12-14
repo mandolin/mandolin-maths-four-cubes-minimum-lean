@@ -100,7 +100,7 @@ jobs:
         working-directory: palomar-candidate
         run: |
           set -euo pipefail
-          lake build Solution 2>&1 | tee ../palomar-port-report/solution-build.log
+          lake build FourCubes Solution 2>&1 | tee ../palomar-port-report/solution-build.log
           lake build Challenge 2>&1 | tee ../palomar-port-report/challenge-build.log
           cat > Audit.lean <<'LEAN'
           import Solution

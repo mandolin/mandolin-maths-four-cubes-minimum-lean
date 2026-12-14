@@ -80,6 +80,32 @@ def port(p):
         s=s[:start]+"""  exact exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk h
 
 """+s[end:]
+    # Compatibility repairs confirmed necessary by run 49360143984.
+    if p.name=="MinimumGradedSquare.lean":
+        # Invert the nonzero scalar directly, so no Module.IsTorsionFree
+        # inference is needed. The statement and all assumptions stay fixed.
+        replace_once("    exact (smul_eq_zero.mp h).resolve_right (hne i)",
+                     """    by_contra hci
+    have hz := congrArg (fun a : A => (coeff i)⁻¹ • a) h
+    rw [smul_smul, inv_mul_cancel₀ hci, one_smul, smul_zero] at hz
+    exact hne i hz""")
+        replace_once("rw [coeff_weightedHomogeneousComponent, coeff_zero]",
+                     "rw [coeff_weightedHomogeneousComponent, MvPolynomial.coeff_zero]")
+    if p.name=="MinimumGcdTable.lean":
+        # Public statements and exposed definition bodies reference the
+        # former private helpers. Give them a file-specific prefix, so other
+        # modules' private aliases (especially E) cannot collide.
+        pattern=r"(?m)^private ((?:noncomputable )?(?:def|abbrev) )([A-Za-z][A-Za-z0-9_]*)(?=\b)"
+        names=[m.group(2) for m in re.finditer(pattern,s)]
+        assert len(names)==20 and len(set(names))==20,(p,names)
+        # All names are file-local in the baseline; preserve public theorem names.
+        for name in names:
+            s=re.sub(r"(?<![\w.'])"+re.escape(name)+r"(?![\w'])",
+                     lambda _: "gcdTable_"+name,s)
+        s,n=re.subn(r"(?m)^private ((?:noncomputable )?(?:def|abbrev) gcdTable_)",r"\1",s)
+        assert n==20,(p,n)
+        for name in names:
+            assert not re.search(r"(?<![\w.'])"+re.escape(name)+r"(?![\w'])",s),(p,name)
     # Convert remaining imports and headers for the module system.
     # All project imports are single-line imports. Keep the initial licence
     # comments before the module marker and preserve unaffected proof bodies.
