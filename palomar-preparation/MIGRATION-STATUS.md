@@ -1,7 +1,5 @@
-# Migration status — after run 49366058791
+# Migration status — after run 49368542138
 
-The run verified the Tau Ceti cache hit, both upstream axiom audits, and successful builds of all previously repaired modules, including MinimumTestFamily and MinimumTestFunctionField.
+The last run passed the upstream closed proof audit and all previously failing modules, including MinimumRationalFunctionField and MinimumCoverGcd. Six additional modules (MinimumPolynomialNorm, MinimumGcdNormalization, MinimumPoleResidue, MinimumContent, MinimumPoleProgression, MinimumTestProgression) also built. Only MinimumRationalTableField reported errors.
 
-Only MinimumRationalFunctionField and MinimumCoverGcd failed. Both exposed definitions called IsFractionRing.lift using an inaccessible private injectivity theorem. The subsequent type errors occurred when trying to apply lift_algebraMap to those broken definitions.
-
-This revision makes those two existing proof declarations public under unique file-specific names. It also promotes five private proof declarations referenced by exposed data definitions in MinimumHilbertNormalization, MinimumTableVariety and MinimumRationalTableField, as identified by a source-level audit of the nineteen downstream modules changed in the last batch. No mathematical expressions, hypotheses, challenge statement or proof assumptions are weakened. New changes are pending compilation and independent-kernel verification. The Prove2Me main branch is unchanged.
+The new compatibility repairs qualify a coefficient projection, provide the rational scalar tower via uniqueness of rational ring homomorphisms, replace definitional changes of rational algebra maps by explicit equality proofs, and construct the nine-variable equivalence from its ring equivalence using rational-map compatibility. The original challenge, hypotheses and mathematical claims are unchanged. The repaired candidate is not yet verified; the original Prove2Me main branch remains untouched.

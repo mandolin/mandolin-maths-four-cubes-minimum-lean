@@ -150,6 +150,35 @@ def port(p):
             s,n=re.subn(pattern,"theorem "+newname,s)
             assert n==1,(p,name,n)
             s=re.sub(r"(?<![\w.'])"+re.escape(name)+r"(?![\w'])",lambda _:newname,s)
+    # Run 49368542138: the fraction-field embeddings now compile.
+    # The remaining reported module is MinimumRationalTableField. In 4.35
+    # the rational algebra instances on a fraction field can be propositionally
+    # equal without being definitionally equal. Use uniqueness of rational
+    # ring homomorphisms rather than unfolding opaque localization internals.
+    if p.stem=="MinimumRationalTableField":
+        replace_once("import FourCubes.MinimumBranchDegree",
+                     "import FourCubes.MinimumBranchDegree\nimport Mathlib.Algebra.Algebra.Rat")
+        replace_once("(coeff m p).im","(p.coeff m).im")
+        replace_once("attribute [local instance] RationalTableAux.instCharZero",
+                     """attribute [local instance] RationalTableAux.instCharZero
+
+instance RationalTableAux.ratScalarTower : IsScalarTower ℚ K L :=
+  IsScalarTower.of_algebraMap_eq fun c =>
+    ((algebraMap K L).map_rat_algebraMap c).symm""")
+        replace_once("""  change j (qinc (C c)) = _
+  rw [minimum_ordinary_field_embedding_polynomial, map_C, rational_cast_hom_eq]
+  exact (IsScalarTower.toAlgHom K B L).commutes (algebraMap ℚ K c)""",
+                     """  calc
+    j (algebraMap ℚ F c) = algebraMap ℚ L c := j.map_rat_algebraMap c
+    _ = ιK (algebraMap ℚ K c) := (ιK.map_rat_algebraMap c).symm""")
+        replace_once("  exact h.aevalEquivField.trans (IntermediateField.equivOfEq heq)",
+                     """  let h₁ := h.aevalEquivField.toRingEquiv
+  let h₂ := (IntermediateField.equivOfEq heq).toRingEquiv
+  let r := h₁.trans h₂
+  exact { r with commutes' := fun c => r.toRingHom.map_rat_algebraMap c }""")
+        replace_once("        exact (MinimumRationalTableFieldProof_j_algebraMap c).symm",
+                     """        rw [qinc.map_rat_algebraMap]
+        exact (MinimumRationalTableFieldProof_j_algebraMap c).symm""")
     # Convert remaining imports and headers for the module system.
     # All project imports are single-line imports. Keep the initial licence
     # comments before the module marker and preserve unaffected proof bodies.
