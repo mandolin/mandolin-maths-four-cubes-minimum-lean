@@ -204,7 +204,7 @@ noncomputable def RationalTableAux.independentGeneratorsRingEquiv
     # Keep its inherited localization algebra when consuming its exported
     # objects downstream. Use ring maps for the intermediate construction,
     # and prove rational scalar compatibility via the generic helper.
-    if p.stem in {"MinimumBranchDimension","MinimumTableVariety"}:
+    if p.stem in {"MinimumBranchDimension","MinimumTableVariety","MinimumBranchComponents","MinimumBranchDenominator","MinimumDensity","MinimumBranchCounting"}:
         replace_once("namespace FourCubes.Minimum\n",
                      "namespace FourCubes.Minimum\n\nattribute [local instance 2000] OreLocalization.instAlgebra\n")
     if p.stem=="MinimumBranchDimension":
