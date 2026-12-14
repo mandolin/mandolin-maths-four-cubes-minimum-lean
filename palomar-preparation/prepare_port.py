@@ -162,9 +162,21 @@ def port(p):
         replace_once("attribute [local instance] RationalTableAux.instCharZero",
                      """attribute [local instance] RationalTableAux.instCharZero
 
-instance RationalTableAux.ratScalarTower : IsScalarTower ℚ K L :=
-  IsScalarTower.of_algebraMap_eq fun c =>
-    ((algebraMap K L).map_rat_algebraMap c).symm""")
+-- Use the inherited localization algebra consistently in this module.
+-- A generic proof avoids choosing another instance by reducing concrete fields.
+attribute [local instance 2000] OreLocalization.instAlgebra
+
+theorem RationalTableAux.ratTowerOfAlgebras (A D : Type*) [CommSemiring A] [Semiring D]
+    [Algebra ℚ A] [Algebra A D] [Algebra ℚ D] : IsScalarTower ℚ A D :=
+  IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
+
+instance RationalTableAux.ratScalarTower : IsScalarTower ℚ K L := by
+  exact @RationalTableAux.ratTowerOfAlgebras K L _ _ _ _ _
+
+noncomputable def RationalTableAux.ratAlgEquivOfRingEquiv {A D : Type*}
+    [Semiring A] [Semiring D] [Algebra ℚ A] [Algebra ℚ D]
+    (r : A ≃+* D) : A ≃ₐ[ℚ] D :=
+  { r with commutes' := fun c => r.toRingHom.map_rat_algebraMap c }""")
         replace_once("""  change j (qinc (C c)) = _
   rw [minimum_ordinary_field_embedding_polynomial, map_C, rational_cast_hom_eq]
   exact (IsScalarTower.toAlgHom K B L).commutes (algebraMap ℚ K c)""",
@@ -175,7 +187,7 @@ instance RationalTableAux.ratScalarTower : IsScalarTower ℚ K L :=
                      """  let h₁ := h.aevalEquivField.toRingEquiv
   let h₂ := (IntermediateField.equivOfEq heq).toRingEquiv
   let r := h₁.trans h₂
-  exact { r with commutes' := fun c => r.toRingHom.map_rat_algebraMap c }""")
+  exact @RationalTableAux.ratAlgEquivOfRingEquiv _ _ _ _ _ _ r""")
         replace_once("        exact (MinimumRationalTableFieldProof_j_algebraMap c).symm",
                      """        rw [qinc.map_rat_algebraMap]
         exact (MinimumRationalTableFieldProof_j_algebraMap c).symm""")
