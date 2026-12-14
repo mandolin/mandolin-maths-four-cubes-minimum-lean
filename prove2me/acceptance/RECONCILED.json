@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "public_release": false,
+  "mode": "read-only",
+  "status": "all-private-reconciled",
+  "definitions": 45,
+  "theorems": 194,
+  "upstreams": 2,
+  "completed_at_utc": "2026-12-14T05:06:43Z",
+  "run_id": 49216436805,
+  "artifact_id": 16718894261,
+  "sha256": "04aab10d715a79a9064c96b49df5c7566c59c3d2e34018a4ce8c42098b4c44f9",
+  "theorem_id": "074df13f-45f0-5a55-8eb8-36f021a495ea",
+  "submission_id": "6374dc20-0f27-41e8-9053-6c0ed8d0d01e"
+}
