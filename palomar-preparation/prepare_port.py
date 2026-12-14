@@ -242,6 +242,20 @@ def MinimumTableVarietyAux_ratAlgHomOfRingHom {A D : Type*}
         replace_once("  let i : A →ₐ[ℚ] S := IsScalarTower.toAlgHom ℚ A S",
                      """  let i : A →ₐ[ℚ] S :=
     @MinimumTableVarietyAux_ratAlgHomOfRingHom _ _ _ _ _ _ (algebraMap A S)""")
+    # Run 49381083237: the subfield's bundled val uses algebra', while
+    # aeval uses the rational algebra inferred for the underlying field.
+    # Equip the same inclusion with the latter structure before composing.
+    if p.stem=="MinimumBranchComponents":
+        replace_once("""    have h : minimumRationalTableField.val.comp (aeval w) = inc.comp (aeval inverse) := by
+      ext j
+      simpa only [AlgHom.comp_apply, aeval_X, inc, IsScalarTower.toAlgHom_apply, IntermediateField.coe_val] using hw j""",
+                     """    let incl : minimumRationalTableField →ₐ[ℚ] MinimumOrdinaryFunctionField :=
+      @MinimumTableVarietyAux_ratAlgHomOfRingHom _ _ _ _ _ _
+        (algebraMap (↥minimumRationalTableField) MinimumOrdinaryFunctionField)
+    have h : incl.comp (aeval w) = inc.comp (aeval inverse) := by
+      ext j
+      simp only [AlgHom.comp_apply, aeval_X]
+      exact hw j""")
     # Convert remaining imports and headers for the module system.
     # All project imports are single-line imports. Keep the initial licence
     # comments before the module marker and preserve unaffected proof bodies.

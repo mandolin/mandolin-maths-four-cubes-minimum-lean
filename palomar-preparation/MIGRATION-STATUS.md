@@ -1,5 +1,5 @@
-# Migration status — after run 49378625878
+# Migration status — after run 49381083237
 
-MinimumTableVariety compiled successfully. All earlier targets and the pinned Tau Ceti closed proof audit passed again. The sole reported failed target is MinimumBranchComponents, at line 271, applying minimum_rational_table_inverse_requires_eleven_coordinates. The inferred rational algebra is OreLocalization.instAlgebra while fresh inference selects DivisionRing.toRatAlgebra.
+Lean 4.35 accepted the pinned upstream proof audit and the table variety. The only failed target was MinimumBranchComponents. Generated line 273 corresponds to baseline line 267 inside hpol, where minimumRationalTableField.val and aeval use incompatible rational algebra instances. The earlier attribution to the subsequent inverse bound was incorrect.
 
-This revision extends the locally preferred inherited localization algebra (already effective in MinimumRationalTableField, MinimumBranchDimension and MinimumTableVariety) to MinimumBranchComponents and the three remaining direct consumers of the table function-field constructions: MinimumBranchDenominator, MinimumDensity and MinimumBranchCounting. The baseline namespace insertion points were checked in each module. This is a local instance-priority change, not a change to mathematical assumptions or the challenge. Further compilation is required. The accepted Prove2Me main branch is unchanged.
+The candidate now packages the canonical inclusion using the rational ring-map helper verified in MinimumTableVariety. The statement, independent challenge and accepted source are unchanged. Full build and independent kernel checks are pending.
