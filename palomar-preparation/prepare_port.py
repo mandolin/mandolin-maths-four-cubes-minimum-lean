@@ -184,8 +184,11 @@ noncomputable def RationalTableAux.ratAlgEquivOfRingEquiv {A D : Type*}
     j (algebraMap ℚ F c) = algebraMap ℚ L c := j.map_rat_algebraMap c
     _ = ιK (algebraMap ℚ K c) := (ιK.map_rat_algebraMap c).symm""")
         replace_once("  exact h.aevalEquivField.trans (IntermediateField.equivOfEq heq)",
-                     """  let h₁ := h.aevalEquivField.toRingEquiv
-  let h₂ := (IntermediateField.equivOfEq heq).toRingEquiv
+                     """  -- Supply all projection instance arguments as explicit metavariables.
+  -- Lean unifies them with the existing algebra equivalences, rather than
+  -- synthesizing the competing rational algebra on the intermediate field.
+  let h₁ := @AlgEquiv.toRingEquiv ℚ _ _ _ _ _ _ _ h.aevalEquivField
+  let h₂ := @AlgEquiv.toRingEquiv ℚ _ _ _ _ _ _ _ (IntermediateField.equivOfEq heq)
   let r := h₁.trans h₂
   exact @RationalTableAux.ratAlgEquivOfRingEquiv _ _ _ _ _ _ r""")
         replace_once("        exact (MinimumRationalTableFieldProof_j_algebraMap c).symm",
