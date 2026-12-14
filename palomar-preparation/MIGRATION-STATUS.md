@@ -1,7 +1,7 @@
-# Migration status — 2026-12-14, after run 49360143984
+# Migration status — 2026-12-14, after run 49364466803
 
-Verified in run 49360143984: Forward and all five earlier repaired modules built successfully; both pinned Tau Ceti theorems passed the three-standard-axiom audit. The pinned upstream cache was saved successfully (46,320,709 bytes).
+Run 49364466803 verified the Tau Ceti cache hit and both upstream axiom audits. The previously failing MinimumGradedSquare and MinimumGcdTable modules built successfully. The next failing module was MinimumTestFamily, with a cascade beginning at private aliases and definitions used by public declarations.
 
-The two failed targets were MinimumGradedSquare and MinimumGcdTable. This revision replaces scalar-zero cancellation by an explicit field inverse argument, qualifies MvPolynomial.coeff_zero, and gives the 20 formerly private GcdTable definitions and abbreviations unique public names. Their mathematical definitions and the original public theorem statements are preserved. The next run builds FourCubes and Solution together to report failures in independent subtrees too.
+This revision ports the 27 private data declarations in MinimumTestFamily and proactively applies the same visibility transformation to audited downstream files. File-specific prefixes prevent common aliases from colliding. RationalTableField's short aliases are instead defined in a dedicated locally opened namespace so local binders and named arguments are not changed. No new mathematical assumptions, replacement proof stubs or changes to the challenge are introduced. The port remains experimental until a complete build and official verification succeed.
 
-This is a diagnostic candidate only; the new repairs are not yet verified. The accepted Prove2Me main branch and all its proof source files remain unchanged.
+The original main branch and Prove2Me acceptance are unchanged.

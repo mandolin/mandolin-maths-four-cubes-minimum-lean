@@ -106,6 +106,37 @@ def port(p):
         assert n==20,(p,n)
         for name in names:
             assert not re.search(r"(?<![\w.'])"+re.escape(name)+r"(?![\w'])",s),(p,name)
+    # Run 49364466803: MinimumGradedSquare and MinimumGcdTable now build.
+    # MinimumTestFamily is the next frontier. Proactively port the same
+    # visibility pattern in audited downstream modules, using unique names
+    # rather than introducing common aliases (E, K, etc.) into the namespace.
+    visibility_counts = {"MinimumTestFamily":27, "MinimumTestFunctionField":1, "MinimumRationalFunctionField":2, "MinimumCoverGcd":8, "MinimumGcdNormalization":2, "MinimumPolynomialNorm":4, "MinimumPrimitiveCover":2, "MinimumContent":1, "MinimumBranchDenominator":1, "MinimumCoprimeCertificate":1, "MinimumCoprimeSieve":1, "MinimumMultiplier":3, "MinimumPoleResidue":1, "MinimumAttainment":1, "MinimumHilbertNormalization":1, "MinimumIntegerCover":1, "MinimumStatementBridge":2, "MinimumTableVariety":2}
+    if p.stem in visibility_counts:
+        pattern=r"(?m)^private ((?:noncomputable )?(?:def|abbrev|structure|class|inductive) )([^\W\d]\w*)(?=\b)"
+        names=[m.group(2) for m in re.finditer(pattern,s)]
+        assert len(names)==visibility_counts[p.stem] and len(set(names))==len(names),(p,names)
+        prefix=p.stem+"Aux_"
+        for name in names:
+            # Standalone identifiers, not fragments of public names.
+            # Qualified projections and foreign named arguments are untouched.
+            s=re.sub(r"(?<![\w.'])"+re.escape(name)+r"(?![\w'])",
+                     lambda _: prefix+name,s)
+        s,n=re.subn(r"(?m)^private ((?:noncomputable )?(?:def|abbrev|structure|class|inductive) "+prefix+r")",r"\1",s)
+        assert n==len(names),(p,n,names)
+    if p.stem=="MinimumRationalTableField":
+        # This module deliberately uses short aliases f,b,e,y,K,L etc.,
+        # some of which are shadowed by local binders or named arguments.
+        # Qualify only the *declarations* and open their dedicated namespace
+        # locally instead of globally replacing occurrences of those tokens.
+        pattern=r"(?m)^private ((?:noncomputable )?(?:def|abbrev) )([^\W\d]\w*)(?=\b)"
+        names=[m.group(2) for m in re.finditer(pattern,s)]
+        assert len(names)==20,(p,names)
+        s,n=re.subn(pattern,lambda m:m.group(1)+"RationalTableAux."+m.group(2),s)
+        assert n==20,(p,n)
+        replace_once("abbrev RationalTableAux.E := Eisenstein.IntegerRing",
+                     "abbrev RationalTableAux.E := Eisenstein.IntegerRing\nopen RationalTableAux")
+        replace_once("private instance : CharZero K := Algebra.charZero_of_charZero ℚ K",
+                     "def RationalTableAux.instCharZero : CharZero K := Algebra.charZero_of_charZero ℚ K\nattribute [local instance] RationalTableAux.instCharZero")
     # Convert remaining imports and headers for the module system.
     # All project imports are single-line imports. Keep the initial licence
     # comments before the module marker and preserve unaffected proof bodies.
