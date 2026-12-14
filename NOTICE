@@ -1,0 +1,12 @@
+Minimum parameter counts for the four-cube equation
+Copyright 2026 Wang Mite and the project's contributors.
+
+The original code of this project is licensed under Apache License 2.0.
+This project includes adapted code from lean-POLY and Tau Ceti, including
+work credited to Bastiaan J. Braams. Original attribution notices remain
+in the corresponding Lean sources; see third-party/TauCeti-LICENSE.
+Upstream lean-POLY source:
+https://github.com/bjbraams/lean-POLY/tree/ee86ee8a5ef656c99cbf2ad1663ff06b8be8a5cd
+
+The final Prove2Me proof references two previously proved upstream
+theorems. Their attribution is preserved in the acceptance record.

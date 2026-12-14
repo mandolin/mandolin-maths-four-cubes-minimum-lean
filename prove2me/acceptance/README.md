@@ -1,6 +1,6 @@
-# Private final acceptance record — 2026-12-13 UTC
+# Final acceptance record — 2026-12-13 UTC
 
-**Status: formally accepted by Prove2Me. No public release.**
+**Status: formally accepted by Prove2Me.** The original acceptance was private; the public Mission catalog review is a separate editorial step.
 
 The unconditional target `FourCubesMinimum.sharp_parameters` has status `Proved`, and its exact submitted solution has verdict `ACCEPTED` (23:19:22 UTC; verified read-back at 23:19:23 UTC; final receipt at 23:19:25 UTC).
 
@@ -21,4 +21,4 @@ The result concerns finite families of rational-coefficient polynomial maps taki
 
 `FINAL_PROVED.json` is the recorded private platform receipt. `solution.lean` contains the exact accepted closure source copied from the final artifact. This directory is an archival record, not a new standalone Lake module.
 
-A further read-only reconciliation is separate from the original acceptance and must not submit, modify, deprecate, or publish any platform record. Do not make this proof tree public, modify the public website, or start Palomar without the researcher's separate instruction.
+The subsequent read-only reconciliation passed on 2026-12-14 at 05:06 UTC: [reconciliation record](RECONCILED.json) and [successful run](https://github.com/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/runs/49216436805). The JSON receipts preserve the original private verification context, not the current live visibility. The public Mission catalog review and any other validation service are separate from this proof acceptance.
