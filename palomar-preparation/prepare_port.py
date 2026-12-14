@@ -137,6 +137,19 @@ def port(p):
                      "abbrev RationalTableAux.E := Eisenstein.IntegerRing\nopen RationalTableAux")
         replace_once("private instance : CharZero K := Algebra.charZero_of_charZero ℚ K",
                      "def RationalTableAux.instCharZero : CharZero K := Algebra.charZero_of_charZero ℚ K\nattribute [local instance] RationalTableAux.instCharZero")
+    # Run 49366058791: the TestFamily and TestFunctionField now compile.
+    # Public exposed data definitions cannot depend on inaccessible local
+    # proof names in their elaborated bodies (not merely their types).
+    # Promote only the private proof declarations actually referenced by
+    # those data definitions, preserving the original proof expressions.
+    proof_visibility = {"MinimumRationalFunctionField":["minimum_ordinary_polynomial_extension_injective"],"MinimumCoverGcd":["fromIntegral_injective"],"MinimumHilbertNormalization":["scaleRoots_eval_div"],"MinimumTableVariety":["minimum_table_field_map_aeval"],"MinimumRationalTableField":["omega_relation_L","omega_outside_rational_functions","j_algebraMap"]}
+    if p.stem in proof_visibility:
+        for name in proof_visibility[p.stem]:
+            newname=p.stem+"Proof_"+name
+            pattern=r"(?m)^private theorem "+re.escape(name)+r"(?=\s|:)"
+            s,n=re.subn(pattern,"theorem "+newname,s)
+            assert n==1,(p,name,n)
+            s=re.sub(r"(?<![\w.'])"+re.escape(name)+r"(?![\w'])",lambda _:newname,s)
     # Convert remaining imports and headers for the module system.
     # All project imports are single-line imports. Keep the initial licence
     # comments before the module marker and preserve unaffected proof bodies.
