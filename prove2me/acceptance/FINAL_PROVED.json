@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "public_release": false,
+  "theorem_name": "FourCubesMinimum.sharp_parameters",
+  "theorem_id": "074df13f-45f0-5a55-8eb8-36f021a495ea",
+  "submission_id": "6374dc20-0f27-41e8-9053-6c0ed8d0d01e",
+  "status": "Proved",
+  "proof_status": "ACCEPTED",
+  "nodes": 239,
+  "upstreams": {
+    "TauCeti.tendsto_primeCount_univ_atTop": "04e0d88a-b139-4bb2-8964-cf98e0be9822",
+    "NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet": "5498c618-d588-450e-92d3-c92a702e123e"
+  }
+}
