@@ -1,4 +1,4 @@
-name: Palomar minimum - private source port and closed proof audit
+name: Palomar minimum - source port and closed proof audit
 on:
   push:
     branches: [palomar-preparation]
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   port:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -25,24 +25,48 @@ jobs:
           set -euo pipefail
           mkdir -p palomar-port-report
           python3 palomar-preparation/prepare_port.py palomar-candidate | tee palomar-port-report/prepare.log
+      - name: Preserve candidate source before dependency installation
+        run: |
+          tar -czf palomar-port-report/initial-candidate.tar.gz -C palomar-candidate .
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: minimum-palomar-initial-source
+          path: palomar-port-report/
+          retention-days: 30
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
+          lake-package-directory: palomar-candidate
           auto-config: "false"
           build: "false"
           test: "false"
           lint: "false"
           use-mathlib-cache: "false"
           use-github-cache: "false"
-      - name: Install the pinned new toolchain and inspect dependencies
+      - name: Check the pinned Lean toolchain and runner resources
         working-directory: palomar-candidate
         run: |
           set -euo pipefail
-          elan toolchain install leanprover/lean4:v4.35.0
           lean --version | tee ../palomar-port-report/toolchain.log
-          lake exe cache get 2>&1 | tee ../palomar-port-report/mathlib-cache.log
+          grep -F "version 4.35.0" ../palomar-port-report/toolchain.log
+          df -h | tee ../palomar-port-report/disk-before-cache.log
+          free -h | tee ../palomar-port-report/memory.log
+          nproc | tee ../palomar-port-report/cpus.log
+      - name: Resolve and check pinned source dependencies
+        timeout-minutes: 20
+        working-directory: palomar-candidate
+        run: |
+          set -euo pipefail
+          lake resolve-deps 2>&1 | tee ../palomar-port-report/resolve-deps.log
           git -C .lake/packages/TauCeti rev-parse HEAD | tee ../palomar-port-report/tauceti-pin.txt
           test "$(cat ../palomar-port-report/tauceti-pin.txt)" = "1f9b4414105d86e487a4ac4c3d3397076a44d0d2"
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "074063781836922cb02701cd12943c9f51731afa"
+      - name: Fetch Mathlib cache and inspect disk space
+        timeout-minutes: 45
+        working-directory: palomar-candidate
+        run: |
+          set -euo pipefail
+          lake exe cache get 2>&1 | tee ../palomar-port-report/mathlib-cache.log
+          df -h | tee ../palomar-port-report/disk-after-cache.log
       - name: Verify the actual upstream theorem proofs independently
         working-directory: palomar-candidate
         run: |
@@ -77,18 +101,32 @@ jobs:
           assert m and {x.strip() for x in m[1].split(',')}<={'propext','Classical.choice','Quot.sound'},s
           print('UNCONDITIONAL_MINIMUM_LEAN_PROOF_OK')
           PY
-      - name: Run local Comparator if the closed Lean build succeeded
+      - name: Install Comparator sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+      - name: Run local Comparator with independent kernels
         working-directory: palomar-candidate
         run: |
           set -euo pipefail
-          lake comparator --config comparator.json 2>&1 | tee ../palomar-port-report/comparator.log
+          prefix=$(lean --print-prefix)
+          for tool in lake leanexport leanchecker nanoda_bin con-ron; do
+            test -x "$prefix/bin/$tool" || { echo "Missing toolchain binary: $tool"; exit 1; }
+          done
+          python3 - "$prefix" <<'PY'
+          import json, pathlib, sys
+          cfg=json.loads(pathlib.Path("comparator.json").read_text())
+          cfg["external_kernels"]={"nanoda":[sys.argv[1]+"/bin/nanoda_bin"],"con-ron":[sys.argv[1]+"/bin/con-ron"]}
+          pathlib.Path("comparator-local.json").write_text(json.dumps(cfg, indent=2)+"\n")
+          PY
+          lake comparator --config comparator-local.json 2>&1 | tee ../palomar-port-report/comparator.log
       - name: Save candidate source and diagnostic evidence
         if: always()
         run: |
           set -euo pipefail
           mkdir -p palomar-port-report
           if test -d palomar-candidate; then
-            tar --exclude=.lake --exclude=Audit.lean -czf palomar-port-report/candidate-source.tar.gz -C palomar-candidate .
+            tar --exclude=.lake --exclude=Audit.lean --exclude=comparator-local.json -czf palomar-port-report/candidate-source.tar.gz -C palomar-candidate .
           fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
