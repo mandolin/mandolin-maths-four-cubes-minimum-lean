@@ -176,7 +176,18 @@ instance RationalTableAux.ratScalarTower : IsScalarTower ℚ K L := by
 noncomputable def RationalTableAux.ratAlgEquivOfRingEquiv {A D : Type*}
     [Semiring A] [Semiring D] [Algebra ℚ A] [Algebra ℚ D]
     (r : A ≃+* D) : A ≃ₐ[ℚ] D :=
-  { r with commutes' := fun c => r.toRingHom.map_rat_algebraMap c }""")
+  { r with commutes' := fun c => r.toRingHom.map_rat_algebraMap c }
+
+-- Work over an abstract coefficient field, where the competing special
+-- rational-algebra instance cannot enter elaboration. Only the resulting
+-- ring equivalence crosses the boundary to the concrete rational case.
+noncomputable def RationalTableAux.independentGeneratorsRingEquiv
+    {k D I : Type*} [Field k] [Field D] [Algebra k D]
+    {x : I → D} {T : IntermediateField k D}
+    (hx : AlgebraicIndependent k x)
+    (hT : IntermediateField.adjoin k (Set.range x) = T) :
+    FractionRing (MvPolynomial I k) ≃+* T :=
+  (hx.aevalEquivField.trans (IntermediateField.equivOfEq hT)).toRingEquiv""")
         replace_once("""  change j (qinc (C c)) = _
   rw [minimum_ordinary_field_embedding_polynomial, map_C, rational_cast_hom_eq]
   exact (IsScalarTower.toAlgHom K B L).commutes (algebraMap ℚ K c)""",
@@ -184,12 +195,7 @@ noncomputable def RationalTableAux.ratAlgEquivOfRingEquiv {A D : Type*}
     j (algebraMap ℚ F c) = algebraMap ℚ L c := j.map_rat_algebraMap c
     _ = ιK (algebraMap ℚ K c) := (ιK.map_rat_algebraMap c).symm""")
         replace_once("  exact h.aevalEquivField.trans (IntermediateField.equivOfEq heq)",
-                     """  -- Supply all projection instance arguments as explicit metavariables.
-  -- Lean unifies them with the existing algebra equivalences, rather than
-  -- synthesizing the competing rational algebra on the intermediate field.
-  let h₁ := @AlgEquiv.toRingEquiv ℚ _ _ _ _ _ _ _ h.aevalEquivField
-  let h₂ := @AlgEquiv.toRingEquiv ℚ _ _ _ _ _ _ _ (IntermediateField.equivOfEq heq)
-  let r := h₁.trans h₂
+                     """  let r := RationalTableAux.independentGeneratorsRingEquiv h heq
   exact @RationalTableAux.ratAlgEquivOfRingEquiv _ _ _ _ _ _ r""")
         replace_once("        exact (MinimumRationalTableFieldProof_j_algebraMap c).symm",
                      """        rw [qinc.map_rat_algebraMap]
