@@ -200,6 +200,32 @@ noncomputable def RationalTableAux.independentGeneratorsRingEquiv
         replace_once("        exact (MinimumRationalTableFieldProof_j_algebraMap c).symm",
                      """        rw [qinc.map_rat_algebraMap]
         exact (MinimumRationalTableFieldProof_j_algebraMap c).symm""")
+    # Run 49375229585: MinimumRationalTableField has now passed.
+    # Keep its inherited localization algebra when consuming its exported
+    # objects downstream. Use ring maps for the intermediate construction,
+    # and prove rational scalar compatibility via the generic helper.
+    if p.stem in {"MinimumBranchDimension","MinimumTableVariety"}:
+        replace_once("namespace FourCubes.Minimum\n",
+                     "namespace FourCubes.Minimum\n\nattribute [local instance 2000] OreLocalization.instAlgebra\n")
+    if p.stem=="MinimumBranchDimension":
+        replace_once("""theorem minimum_rational_table_trdeg : trdeg ℚ minimumRationalTableField = 9 := by
+  rw [← minimum_rational_table_nine_variables.trdeg_eq, trdeg_fraction_ring,
+    MvPolynomial.trdeg_of_isDomain]
+  simp""",
+                     """private theorem table_trdeg_of_equiv {k A D : Type}
+    [Field k] [Field A] [Field D] [Algebra k A] [Algebra k D]
+    (e : A ≃ₐ[k] D) : trdeg k A = trdeg k D := e.trdeg_eq
+
+theorem minimum_rational_table_trdeg : trdeg ℚ minimumRationalTableField = 9 := by
+  have h := @table_trdeg_of_equiv ℚ _ _ _ _ _ _ _ minimum_rational_table_nine_variables
+  rw [← h, trdeg_fraction_ring, MvPolynomial.trdeg_of_isDomain]
+  simp""")
+    if p.stem=="MinimumTableVariety":
+        replace_once("  refine ⟨AlgEquiv.ofBijective lift ⟨lift.injective,hs⟩, fun P => ?_⟩",
+                     """  let r : Q ≃+* S := RingEquiv.ofBijective lift.toRingHom ⟨lift.injective,hs⟩
+  let u : FractionRing MinimumTableCoordinateRing ≃ₐ[ℚ] minimumRationalTableField :=
+    @RationalTableAux.ratAlgEquivOfRingEquiv _ _ _ _ _ _ r
+  refine ⟨u, fun P => ?_⟩""")
     # Convert remaining imports and headers for the module system.
     # All project imports are single-line imports. Keep the initial licence
     # comments before the module marker and preserve unaffected proof bodies.
