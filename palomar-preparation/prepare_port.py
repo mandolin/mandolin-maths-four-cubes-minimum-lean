@@ -38,7 +38,7 @@ def port(p):
         replace_once("public import Mathlib.Algebra.MvPolynomial.SchwartzZippel",
                      "public import Mathlib.Algebra.MvPolynomial.SchwartzZippel\npublic import Mathlib.Algebra.Polynomial.Roots")
     if p.name=="PolynomialShear.lean":
-        replace_once("rw [h,coeff_zero] at hcoeff","rw [h,MvPolynomial.coeff_zero] at hcoeff\n    change 0 = f.coeff m at hcoeff")
+        replace_once("rw [h,coeff_zero] at hcoeff","rw [h,MvPolynomial.coeff_zero] at hcoeff")
     if p.name=="IntegerSieveProduct.lean":
         replace_once("Finset.prod_le_prod_of_subset_of_le_one hA","Finset.prod_le_prod_of_subset_of_le_one₀ hA")
     if p.name=="HilbertIntegral.lean":
@@ -51,7 +51,7 @@ def port(p):
         # main-paper port, plus the additional definitions used by the minimum proof.
         # This is a change to visibility, not to a defining expression.
         s,n=re.subn(r"(?m)^private ((?:noncomputable )?def )",r"\1",s)
-        assert n==15,(p,n)
+        assert n==16,(p,n)
     if p.name=="ChebotarevBridge.lean":
         # New Tau Ceti exposes the exact consequences through public lemmas;
         # do not unfold opaque cross-module definitions.
