@@ -4,15 +4,19 @@ Released under Apache 2.0 license as described in the file third-party/TauCeti-L
 Authors: Bastiaan J Braams
 Adapted for the Prove2Me environment on Lean 4.33.1.
 -/
-import Mathlib.FieldTheory.PolynomialGaloisGroup
-import Mathlib.NumberTheory.NumberField.Basic
-import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
-import Mathlib.RingTheory.Polynomial.ScaleRoots
+module
 
-import Mathlib.GroupTheory.GroupAction.Quotient
-import Mathlib.RingTheory.DedekindDomain.Factorization
-import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
-import ChebotarevBridge
+public import Mathlib.FieldTheory.PolynomialGaloisGroup
+public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
+
+public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.RingTheory.DedekindDomain.Factorization
+public import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
+public import ChebotarevBridge
+
+@[expose] public section
 
 /-!
 # Irreducible polynomials without roots modulo infinitely many primes

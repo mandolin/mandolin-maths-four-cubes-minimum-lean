@@ -1,5 +1,9 @@
-import FourCubes.MinimumCoverVariants
-import FourCubes.MinimumInertNorm
+module
+
+public import FourCubes.MinimumCoverVariants
+public import FourCubes.MinimumInertNorm
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
@@ -42,13 +46,13 @@ private theorem direction_remove_five (r s : ℤ) (h : norm r s ≠ 0) :
   rw [show g = (5 : ℤ)^a*k from hk,mul_dvd_mul_iff_left (by positivity)] at hd
   exact hd
 
-private def directionsScaled (q : Parameters ℤ) (m₁ m₂ m₃ : ℤ) : Parameters ℤ :=
+def MinimumMultiplierAux_directionsScaled (q : Parameters ℤ) (m₁ m₂ m₃ : ℤ) : Parameters ℤ :=
   {q with
     r1 := m₁*q.r1, s1 := m₁*q.s1, r2 := m₂*q.r2, s2 := m₂*q.s2,
     r3 := m₃*q.r3, s3 := m₃*q.s3}
 
 /-- The remaining cubic input after removing a product of direction scalars. -/
-private def reducedRecovery (q : Parameters ℤ) (m₁ m₂ m₃ : ℤ) : Triple ℤ :=
+def MinimumMultiplierAux_reducedRecovery (q : Parameters ℤ) (m₁ m₂ m₃ : ℤ) : Triple ℤ :=
   let d := m₁*m₂*m₃*q.D
   let e₁ := m₂*m₃*q.d2*q.d3
   let e₂ := m₁*m₃*q.d1*q.d3
@@ -59,16 +63,16 @@ private def reducedRecovery (q : Parameters ℤ) (m₁ m₂ m₃ : ℤ) : Triple
 
 private theorem scaled_direction_formula (q : Parameters ℤ) (m₁ m₂ m₃ : ℤ)
     (hq : q.k = 1) (hm : m₁*m₂*m₃ ≠ 0) :
-    (formula (directionsScaled q m₁ m₂ m₃)).scale q.D =
-      (cubic (reducedRecovery q m₁ m₂ m₃)).scale (m₁*m₂*m₃) := by
-  let p := directionsScaled q m₁ m₂ m₃
+    (formula (MinimumMultiplierAux_directionsScaled q m₁ m₂ m₃)).scale q.D =
+      (cubic (MinimumMultiplierAux_reducedRecovery q m₁ m₂ m₃)).scale (m₁*m₂*m₃) := by
+  let p := MinimumMultiplierAux_directionsScaled q m₁ m₂ m₃
   let d := m₁*m₂*m₃
-  let T := reducedRecovery q m₁ m₂ m₃
+  let T := MinimumMultiplierAux_reducedRecovery q m₁ m₂ m₃
   have hD : p.D = d^2*q.D := by
-    simp only [p,d,directionsScaled,Parameters.D,Parameters.d1,Parameters.d2,Parameters.d3,norm]
+    simp only [p,d,MinimumMultiplierAux_directionsScaled,Parameters.D,Parameters.d1,Parameters.d2,Parameters.d3,norm]
     ring
   have hR : recoveryVector p = ⟨d*T.a,d*T.b,d*T.c⟩ := by
-    simp only [p,d,T,directionsScaled,recoveryVector,reducedRecovery,Parameters.D,
+    simp only [p,d,T,MinimumMultiplierAux_directionsScaled,recoveryVector,MinimumMultiplierAux_reducedRecovery,Parameters.D,
       Parameters.d1,Parameters.d2,Parameters.d3,norm,Triple.mk.injEq]
     exact ⟨by ring,by ring,by ring⟩
   apply Quadruple.scale_injective (pow_ne_zero 2 hm)
@@ -122,23 +126,23 @@ private theorem cubic_sum_five (T : Triple ℤ)
   · exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right h _) _) _
 
 private theorem reduced_recovery_first_five (q : Parameters ℤ) :
-    (5 : ℤ) ∣ (reducedRecovery q 5 1 1).c := by
+    (5 : ℤ) ∣ (MinimumMultiplierAux_reducedRecovery q 5 1 1).c := by
   refine ⟨q.D*q.n+q.t*(q.d1*q.d3*(q.r2+q.s2)-q.d1*q.d2*q.s3),?_⟩
-  dsimp [reducedRecovery]
+  dsimp [MinimumMultiplierAux_reducedRecovery]
   ring
 
 private theorem reduced_recovery_second_five (q : Parameters ℤ) :
-    let T := reducedRecovery q 1 5 1
+    let T := MinimumMultiplierAux_reducedRecovery q 1 5 1
     (5 : ℤ) ∣ T.a+T.b-T.c := by
   refine ⟨q.D*(q.u+q.v-q.n)+q.t*(q.d2*q.d3*(q.r1+q.s1)+q.d1*q.d2*(2*q.r3+q.s3)),?_⟩
-  dsimp [reducedRecovery]
+  dsimp [MinimumMultiplierAux_reducedRecovery]
   ring
 
 private theorem reduced_recovery_third_five (q : Parameters ℤ) :
-    let T := reducedRecovery q 1 1 5
+    let T := MinimumMultiplierAux_reducedRecovery q 1 1 5
     (5 : ℤ) ∣ T.a-T.b := by
   refine ⟨q.D*(q.u-q.v)+q.t*(q.d2*q.d3*(q.r1-q.s1)+q.d1*q.d3*(q.r2-q.s2)),?_⟩
-  dsimp [reducedRecovery]
+  dsimp [MinimumMultiplierAux_reducedRecovery]
   ring
 
 /-- The v1.1 obstruction for the ten-parameter formula: when all
@@ -160,8 +164,8 @@ theorem unit_formula_five_obstruction (p : Parameters ℤ) (hk : p.k = 1)
   let m₂ := (5 : ℤ)^b
   let m₃ := (5 : ℤ)^c
   let S := m₁*m₂*m₃
-  let T := reducedRecovery q m₁ m₂ m₃
-  have hp : directionsScaled q m₁ m₂ m₃ = p := by
+  let T := MinimumMultiplierAux_reducedRecovery q m₁ m₂ m₃
+  have hp : MinimumMultiplierAux_directionsScaled q m₁ m₂ m₃ = p := by
     ext <;> first | rfl | exact hr₁.symm | exact hs₁.symm | exact hr₂.symm | exact hs₂.symm |
       exact hr₃.symm | exact hs₃.symm
   have hqD : ¬ (5 : ℤ) ∣ q.D := by
@@ -214,12 +218,12 @@ private theorem minimum_totalSum_permute (π : Equiv.Perm (Fin 4)) (q : Quadrupl
   have hs := Equiv.sum_comp π x
   simpa [x, minimumPermuteQuadruple, minimumTotalSum, Fin.sum_univ_four, add_assoc] using hs
 
-private def unitExampleInput : Parameters ℤ := ⟨1,-1,-1,1,0,1,0,1,0,0,1⟩
+def MinimumMultiplierAux_unitExampleInput : Parameters ℤ := ⟨1,-1,-1,1,0,1,0,1,0,0,1⟩
 
 /-- The original ten-parameter formula reaches the base solution and its eightfold multiple. -/
 theorem unit_formula_base_and_eight :
-    formula unitExampleInput = ⟨3,-6,5,4⟩ ∧
-    formula {unitExampleInput with u := 2, v := -2, n := -2} = ⟨24,-48,40,32⟩ := by
+    formula MinimumMultiplierAux_unitExampleInput = ⟨3,-6,5,4⟩ ∧
+    formula {MinimumMultiplierAux_unitExampleInput with u := 2, v := -2, n := -2} = ⟨24,-48,40,32⟩ := by
   exact ⟨rfl,rfl⟩
 
 /-- The fivefold multiple is missed by the unit-multiplier formula in
@@ -260,6 +264,6 @@ theorem unit_formula_polynomials_miss_five_multiple (t : Fin 10 → ℤ)
 /-- Setting the eleventh input to five supplies the missed multiple. -/
 theorem formula_restores_five_multiple :
     ∃ p : Parameters ℤ, p.k = 5 ∧ formula p = ⟨15,-30,25,20⟩ :=
-  ⟨{unitExampleInput with k := 5},rfl,rfl⟩
+  ⟨{MinimumMultiplierAux_unitExampleInput with k := 5},rfl,rfl⟩
 
 end FourCubes.Minimum

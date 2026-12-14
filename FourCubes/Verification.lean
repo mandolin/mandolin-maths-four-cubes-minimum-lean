@@ -1,4 +1,8 @@
-import FourCubes.Coverage
+module
+
+public import FourCubes.Coverage
+
+@[expose] public section
 
 namespace FourCubes
 

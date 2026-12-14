@@ -1,5 +1,9 @@
-import FourCubes.MinimumContent
-import FourCubes.MinimumPrimitiveCover
+module
+
+public import FourCubes.MinimumContent
+public import FourCubes.MinimumPrimitiveCover
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum
@@ -41,7 +45,7 @@ theorem minimum_ordinary_inert_base_sums (p : ℕ) (hp : 19 < p) (s : TestVariab
     rw [show q = _ from rfl,minimumTotalSum_map]
     exact hdiv _ (by rw [← h₀]; decide) (by rw [← h₀]; decide)
 
-private def minimumSignedPrime (p : ℕ) : Bool → ℤ
+def MinimumIntegerCoverAux_minimumSignedPrime (p : ℕ) : Bool → ℤ
   | false => p
   | true => -(p : ℤ)
 
@@ -70,11 +74,11 @@ theorem minimum_all_integer_cover_parameters_of_root_avoidance
   let K := { b : ι // ∀ c : ℤ, D b ≠ C c }
   let I := Σ b : K, ↥(family b.val) × Bool
   let a (j : I) (i : Fin 11 × Bool) := j.2.1.val i.1 i.2
-  let Q (j : I) := map (algebraMap ℤ ℚ) (D j.1.val) - C (minimumSignedPrime p j.2.2 : ℚ)
+  let Q (j : I) := map (algebraMap ℤ ℚ) (D j.1.val) - C (MinimumIntegerCoverAux_minimumSignedPrime p j.2.2 : ℚ)
   let J (j : I) := Ideal.span {Q j}
   have hQ (j : I) : Q j ≠ 0 := by
     intro h
-    apply j.1.property (minimumSignedPrime p j.2.2)
+    apply j.1.property (MinimumIntegerCoverAux_minimumSignedPrime p j.2.2)
     apply MvPolynomial.map_injective (algebraMap ℤ ℚ) (Int.cast_injective (α := ℚ))
     rw [map_C]
     exact sub_eq_zero.mp h
@@ -96,7 +100,7 @@ theorem minimum_all_integer_cover_parameters_of_root_avoidance
     (hbound b p hp hp3 ((le_max_left _ _).trans_lt (hpShape b)) t)
     hL hR hS (minimum_prime_primitive_bezout q hprim) ht
   obtain ⟨G,hG,hvalue⟩ := hfamily b t s hprim (hopen s he) (hval.imp And.right And.right)
-  obtain ⟨k,hk⟩ : ∃ k, (D b).eval t = minimumSignedPrime p k := by
+  obtain ⟨k,hk⟩ : ∃ k, (D b).eval t = MinimumIntegerCoverAux_minimumSignedPrime p k := by
     rcases hval with hp | hp
     · exact ⟨false,hp.1⟩
     · exact ⟨true,hp.1⟩
@@ -105,7 +109,7 @@ theorem minimum_all_integer_cover_parameters_of_root_avoidance
     apply Ideal.span_le.mpr
     apply Set.singleton_subset_iff.mpr
     apply RingHom.mem_ker.mpr
-    change (eval fun i => (t i : ℚ)) (map (algebraMap ℤ ℚ) (D b) - C (minimumSignedPrime p k : ℚ)) = 0
+    change (eval fun i => (t i : ℚ)) (map (algebraMap ℤ ℚ) (D b) - C (MinimumIntegerCoverAux_minimumSignedPrime p k : ℚ)) = 0
     rw [map_sub,eval_C,eval_map]
     change eval₂ (algebraMap ℤ ℚ) ((algebraMap ℤ ℚ) ∘ t) (D b) - _ = 0
     rw [← eval₂_comp,hk]

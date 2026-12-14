@@ -1,7 +1,13 @@
-import FourCubes.MinimumRationalTableField
-import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+module
+
+public import FourCubes.MinimumRationalTableField
+public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+
+@[expose] public section
 
 namespace FourCubes.Minimum
+
+attribute [local instance 2000] OreLocalization.instAlgebra
 
 open Algebra Cardinal MvPolynomial
 
@@ -13,9 +19,13 @@ private theorem trdeg_fraction_ring {K R : Type} [Field K] [CommRing R] [IsDomai
   rw [trdeg_eq_zero (R := R) (A := FractionRing R),add_zero] at h
   exact h.symm
 
+private theorem table_trdeg_of_equiv {k A D : Type}
+    [Field k] [Field A] [Field D] [Algebra k A] [Algebra k D]
+    (e : A ≃ₐ[k] D) : trdeg k A = trdeg k D := e.trdeg_eq
+
 theorem minimum_rational_table_trdeg : trdeg ℚ minimumRationalTableField = 9 := by
-  rw [← minimum_rational_table_nine_variables.trdeg_eq, trdeg_fraction_ring,
-    MvPolynomial.trdeg_of_isDomain]
+  have h := @table_trdeg_of_equiv ℚ _ _ _ _ _ _ _ minimum_rational_table_nine_variables
+  rw [← h, trdeg_fraction_ring, MvPolynomial.trdeg_of_isDomain]
   simp
 
 /-- A domain parametrized by n polynomial generators has function field

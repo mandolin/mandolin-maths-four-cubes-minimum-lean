@@ -1,7 +1,13 @@
-import FourCubes.MinimumBranchComponents
-import Mathlib.RingTheory.Polynomial.ScaleRoots
+module
+
+public import FourCubes.MinimumBranchComponents
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
+
+@[expose] public section
 
 namespace FourCubes.Minimum
+
+attribute [local instance 2000] OreLocalization.instAlgebra
 
 open MvPolynomial
 
@@ -128,7 +134,7 @@ private theorem specialize_root_of_fraction {R K : Type*}
   rw [← Polynomial.eval₂_eq_eval_map]
   exact (mul_eq_zero.mp hK).resolve_left (pow_ne_zero _ hv)
 
-private noncomputable def tableCoordinatePullback : MinimumTableCoordinateRing →ₐ[ℚ] MinimumOrdinaryPolynomial :=
+noncomputable def MinimumBranchDenominatorAux_tableCoordinatePullback : MinimumTableCoordinateRing →ₐ[ℚ] MinimumOrdinaryPolynomial :=
   Ideal.Quotient.liftₐ minimumTableIdeal minimumTablePolynomialMap fun Q hQ => by
     apply IsFractionRing.injective MinimumOrdinaryPolynomial MinimumOrdinaryFunctionField
     change algebraMap MinimumOrdinaryPolynomial MinimumOrdinaryFunctionField
@@ -168,7 +174,7 @@ theorem minimum_high_degree_branch_test_obstruction {n : ℕ}
   let emb := (minimumDominantBranchEmbedding a P hdom).toRingHom
   let g : MinimumTableCoordinateRing →+* R :=
     (Ideal.quotientMapₐ P (aeval a) hdom.ge).toRingHom
-  let b := tableCoordinatePullback.toRingHom
+  let b := MinimumBranchDenominatorAux_tableCoordinatePullback.toRingHom
   let p₀ := p.map e.symm.toRingHom
   let N := IsLocalization.integerNormalization (nonZeroDivisors T) p₀
   obtain ⟨d,hd,hN⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors T) p₀

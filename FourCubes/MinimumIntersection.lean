@@ -1,7 +1,11 @@
-import FourCubes.MinimumCotangent
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.FieldSimp
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
+module
+
+public import FourCubes.MinimumCotangent
+public import Mathlib.Tactic.LinearCombination
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

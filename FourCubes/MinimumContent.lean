@@ -1,7 +1,11 @@
-import FourCubes.MinimumGcdNormalization
-import FourCubes.MinimumPolynomialNorm
-import FourCubes.MinimumInertNorm
-import Mathlib.Algebra.GCDMonoid.Finset
+module
+
+public import FourCubes.MinimumGcdNormalization
+public import FourCubes.MinimumPolynomialNorm
+public import FourCubes.MinimumInertNorm
+public import Mathlib.Algebra.GCDMonoid.Finset
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum
@@ -129,7 +133,7 @@ theorem minimum_rational_pair_norms {σ : Type*} (v : Quadruple (MvPolynomial σ
   simpa [G, Fin.prod_univ_three, minimumLeftPairSum, minimumTotalSum]
     using hProd
 
-private structure MinimumInertCertificate {σ : Type*} (v : Quadruple (MvPolynomial σ ℤ)) where
+structure MinimumContentAux_MinimumInertCertificate {σ : Type*} (v : Quadruple (MvPolynomial σ ℤ)) where
   (g u a b : Fin 3 → MvPolynomial σ ℤ)
   (pairScale normDen normNum : Fin 3 → ℤ)
   (prodDen prodNum : ℤ)
@@ -153,7 +157,7 @@ private theorem minimum_integer_inert_certificate {σ : Type*} (v : Quadruple (M
       p ∣ map (algebraMap ℤ ℚ) v.z → p ∣ map (algebraMap ℤ ℚ) v.w → IsUnit p)
     (hs : minimumTotalSum v ≠ 0)
     (hL : ∀ j, minimumLeftPairSum v j ≠ 0) (hR : ∀ j, minimumRightPairSum v j ≠ 0) :
-    Nonempty (MinimumInertCertificate v) := by
+    Nonempty (MinimumContentAux_MinimumInertCertificate v) := by
   let f := map (σ := σ) (algebraMap ℤ ℚ)
   let V := v.map f
   have fi : Function.Injective f := MvPolynomial.map_injective _ (Int.cast_injective (α := ℚ))

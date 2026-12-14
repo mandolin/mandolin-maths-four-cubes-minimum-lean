@@ -1,59 +1,93 @@
-# Sharp parameter counts for the four-cube equation
+# The Minimum Number of Free Integer Parameters for the Four-Cube Equation
 
-Lean 4 formalization accompanying Wang Mite, *The Minimum Number of Free Integer Parameters for the Four-Cube Equation*, preprint v1.1.
+Wang Mite · [Preprint v1.1](https://hexagonmath.org/2612.00896v1) · [Theorem on page 1](https://mandolin.github.io/mandolin-maths-base/four-cubes/four-cubes-minimum-v1.1-en.pdf#page=1) · [Provenance](formalization.yaml)
 
-[Paper (Theorem, p. 1)](https://mandolin.github.io/mandolin-maths-base/four-cubes/four-cubes-minimum-v1.1-en.pdf#page=1) · [Related eleven-parameter coverage library](https://github.com/mandolin/mandolin-maths-four-cubes-lean) · [Final Prove2Me theorem](https://prove2.me/theorems/074df13f-45f0-5a55-8eb8-36f021a495ea) · [Accepted proof](https://prove2.me/submissions/6374dc20-0f27-41e8-9053-6c0ed8d0d01e)
+How many unrestricted integer inputs does a polynomial parametrization of
+$x^3+y^3+z^3+w^3=0$ need if we may use finitely many maps?
 
-## Main theorem
-
-For the integer equation
-
-```math
-x^3+y^3+z^3+w^3=0,
-```
-
-consider finite families of rational-coefficient polynomial maps, each of which maps every unrestricted integer input to an integral solution. Coverage of the specified target set is required up to permutation of the four coordinates. The arity of a cover is the largest number of inputs of any map in the family.
-
-| Target set | Least arity |
+| Targets | Least possible maximum number of inputs per map |
 | --- | ---: |
-| Primitive solutions (coordinate gcd one) | **10** |
+| Primitive integer solutions | **10** |
 | All integer solutions | **11** |
 
-Both bounds are attained. A primitive cover is allowed to produce nonprimitive solutions. The statement concerns the maximum arity of a finite family, not a minimum number of maps, nor a single polynomial map covering every ordered solution.
+For example, a finite family of ten-input maps can cover the primitive solutions.
+Even if we add arbitrarily many more ten-input maps while keeping the family finite,
+we cannot cover all integer solutions.
 
-## Formal verification
+## Reading the statement
 
-- **Prove2Me:** the unconditional theorem `FourCubesMinimum.sharp_parameters` was accepted on 2026-12-13 at 23:19 UTC. The platform records its status as `Proved`.
-- **Verification graph:** 45 definition bundles and 194 proved theorems, including the unconditional target. Two previously proved upstream theorems provide the prime-counting limit and Chebotarev density inputs.
-- **Independent reconciliation:** on 2026-12-14, all 239 records and both upstream theorem statuses were checked again against the exact submitted sources. All passed.
-- **Local verification:** the pinned source build completed 3,885 jobs; the 238 supporting nodes passed isolated declaration replay and axiom checks.
-- **Mission:** the formal proof is complete; the public Mission catalog review is a separate editorial step. Formal verification is not a claim of mathematical journal peer review.
+[Challenge.lean](Challenge.lean) defines the question using Mathlib alone.
+[Solution.lean](Solution.lean) proves the single compared theorem
+`FourCubesMinimum.Palomar.sharp_parameters`. Each of the two `IsLeast` assertions
+gives both an attainable bound and an obstruction to every smaller bound.
 
-[Acceptance record](prove2me/acceptance/README.md) · [Final receipt](prove2me/acceptance/FINAL_PROVED.json) · [Reconciliation record](prove2me/acceptance/RECONCILED.json) · [Exact accepted closing proof](prove2me/acceptance/solution.lean)
+Each coordinate is a rational polynomial. At **every** integer input the four
+values must be integers and solve the equation. A target may be attained up to
+permutation, which is equivalent here to including all 24 permutations of each
+map. A primitive quadruple has coordinate gcd one. The first family may also
+produce nonprimitive solutions. The second must reach every integer solution,
+including zero. There is no bound on polynomial degree or on the size of the
+finite family. The theorem does not minimize the number of maps.
 
-## Reproduce the local verification
+## From construction to optimality
 
-Requires Python 3, Elan, Lean `v4.33.1`, and Mathlib revision `0df444a360eaa60ab8c11dca51a86af692955474`. From the repository root:
+The [companion paper](https://hexagonmath.org/2612.00824v1) supplies a construction.
+Its global multiplier accounts for the extra input for arbitrary content.
+The lower bounds must work for every competing finite family. The proof recovers
+auxiliary gcd data, analyzes branches over a test family and bounds the number
+of parameters needed for a polynomial inverse using a cotangent space.
 
-~~~sh
-python3 fetch_formalpedia.py
+| Part of the argument | Lean entry points |
+| --- | --- |
+| Attainment and minimum bounds | [MinimumAttainment](FourCubes/MinimumAttainment.lean) |
+| Recovering the table and bounding inverse dimension | [MinimumGcdTable](FourCubes/MinimumGcdTable.lean), [MinimumCotangent](FourCubes/MinimumCotangent.lean), [MinimumBranchComponents](FourCubes/MinimumBranchComponents.lean) |
+| Counting branches and separating the two target sets | [MinimumBranchCounting](FourCubes/MinimumBranchCounting.lean), [MinimumPrimitiveCover](FourCubes/MinimumPrimitiveCover.lean), [MinimumIntegerCover](FourCubes/MinimumIntegerCover.lean) |
+| Reduction to integral coefficients on residue classes | [MinimumIntegerValuedCover](FourCubes/MinimumIntegerValuedCover.lean) |
+| Passage to the statement and analytic inputs | [MinimumStatementBridge](FourCubes/MinimumStatementBridge.lean), [MinimumHilbertPrime](FourCubes/MinimumHilbertPrime.lean), [Solution](Solution.lean) |
+
+The earlier [Prove2Me theorem](https://prove2.me/theorems/074df13f-45f0-5a55-8eb8-36f021a495ea)
+has a separate [acceptance record](https://github.com/mandolin/mandolin-maths-four-cubes-minimum-lean/tree/e3798b47801326642cb07a4144659451c6d20438/prove2me/acceptance).
+This branch contains the substantive Lean 4.35 development. It builds the two
+Tau Ceti inputs from pinned sources. The prime-counting limit and Chebotarev
+density theorem supply the local `DensityInputs ℚ` instance in the proof.
+The final statement has no analytic hypotheses.
+
+## Reproducing the verification
+
+Use a clean checkout of the exact commit with Git, Python 3, Elan and a Linux
+environment supporting bubblewrap. Versions are fixed in [lean-toolchain](lean-toolchain)
+and [lake-manifest.json](lake-manifest.json). Run from the repository root.
+
+```bash
+python3 scripts/check_snapshot.py
+lake resolve-deps
 lake exe cache get
-lake build
-~~~
+lake build FourCubes Solution
+lake build Challenge
+lake env lean PalomarUpstreamCheck.lean
+bash scripts/compare.sh
+```
 
-The source theorem in [MinimumHilbertPrime.lean](FourCubes/MinimumHilbertPrime.lean) uses the explicit `DensityInputs ℚ` interface. The local audit in [Prove2MeUpstreamAudit.lean](Prove2MeUpstreamAudit.lean) proves the implication from the exact analytic input types; it does not claim that the complete Chebotarev proof is vendored locally. The accepted platform closing proof supplies the two already proved upstream results. The platform's statement mirrors are not themselves proofs.
+The [workflow](.github/workflows/palomar.yml) checks the pinned revisions,
+audits the two upstream results and the final theorem, and runs Comparator
+with Lean, con-ron and NanoDa. The only permitted axioms are `propext`,
+`Classical.choice` and `Quot.sound`. The single `sorry` in the independent
+Challenge is the expected statement placeholder. Solution does not import it.
 
-[Source statement](FourCubes/MinimumStatement.lean) · [Density adapter](ChebotarevBridge.lean)
+[The source candidate passed these checks](https://github.com/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/runs/49385441648)
+before packaging. See the [branch verification runs](https://github.com/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/workflows/palomar.yml?query=branch%3Apalomar)
+for checks of the packaged commits. Registry review and registration are separate.
 
-## Repository layout
+## Attribution and review
 
-- `FourCubes/`: polynomial parametrization, arithmetic, geometry and sharp lower bounds.
-- `POLY/` and `TauCeti/`: adapted Hilbert irreducibility and auxiliary polynomial results.
-- `prove2me/acceptance/`: formal acceptance evidence.
-- `prove2me/`: reproducibility and historical declaration-level import tooling. The historic authenticated staging workflows are archived outside the active CI directory; they are not needed for the normal local build.
+Wang Mite directed the work. ChatGPT and Codex contributed to argument development,
+symbolic checks, writing, Lean implementation and migration. As recorded in the
+[paper's provenance statement](https://hexagonmath.org/2612.00896v1#provenance),
+the author reviewed the strategy and selected steps. Detailed human checking of
+the lower bound remains incomplete.
 
-## Attribution and license
-
-The original project code is released under the [Apache License 2.0](LICENSE). The proof of Hilbert prime avoidance adapts lean-POLY and Tau Ceti sources. Their original credits and applicable license are retained in the vendored files and [third-party license](third-party/TauCeti-LICENSE). See [lean-POLY source, pinned revision](https://github.com/bjbraams/lean-POLY/tree/ee86ee8a5ef656c99cbf2ad1663ff06b8be8a5cd) and [NOTICE](NOTICE).
-
-Please cite the accompanying preprint and the formalization repository. The software license does not establish independent peer review or a separate license for the paper.
+The original code is licensed under [Apache 2.0](LICENSE). The adapted Hilbert
+irreducibility files credit Bastiaan J. Braams. See [NOTICE](NOTICE),
+[third-party license](third-party/TauCeti-LICENSE),
+[lean-POLY](https://github.com/bjbraams/lean-POLY/tree/ee86ee8a5ef656c99cbf2ad1663ff06b8be8a5cd)
+and [Tau Ceti](https://github.com/TauCetiProject/TauCeti/tree/1f9b4414105d86e487a4ac4c3d3397076a44d0d2).

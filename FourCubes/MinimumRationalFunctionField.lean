@@ -1,10 +1,14 @@
-import FourCubes.MinimumTestFunctionField
+module
+
+public import FourCubes.MinimumTestFunctionField
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
 open MvPolynomial
 
-private abbrev E := Eisenstein.IntegerRing
+abbrev MinimumRationalFunctionFieldAux_E := Eisenstein.IntegerRing
 
 abbrev MinimumOrdinaryPolynomial := MvPolynomial TestVariable ℚ
 abbrev MinimumOrdinaryFunctionField := FractionRing MinimumOrdinaryPolynomial
@@ -15,27 +19,27 @@ noncomputable def minimumOrdinaryShiftedCoordinate (k : Fin 3) : MinimumOrdinary
   inc (map (Int.castRingHom ℚ) (minimumTestVOrdinary k)) /
     inc (map (Int.castRingHom ℚ) minimumTestLOrdinary)
 
-private noncomputable def minimumOrdinaryPolynomialExtension (K : Type*) [Field K] [CharZero K] :
+noncomputable def MinimumRationalFunctionFieldAux_minimumOrdinaryPolynomialExtension (K : Type*) [Field K] [CharZero K] :
     MinimumOrdinaryPolynomial →+* FractionRing (MvPolynomial TestVariable K) :=
   (algebraMap (MvPolynomial TestVariable K) (FractionRing (MvPolynomial TestVariable K))).comp
     (map (Rat.castHom K))
 
-private theorem minimum_ordinary_polynomial_extension_injective (K : Type*) [Field K] [CharZero K] :
-    Function.Injective (minimumOrdinaryPolynomialExtension K) :=
+theorem MinimumRationalFunctionFieldProof_minimum_ordinary_polynomial_extension_injective (K : Type*) [Field K] [CharZero K] :
+    Function.Injective (MinimumRationalFunctionFieldAux_minimumOrdinaryPolynomialExtension K) :=
   (IsFractionRing.injective (MvPolynomial TestVariable K) (FractionRing (MvPolynomial TestVariable K))).comp
     (map_injective (Rat.castHom K) Rat.cast_injective)
 
 /-- Extend the coefficients of the ordinary rational function field. -/
 noncomputable def minimumOrdinaryFieldEmbedding (K : Type*) [Field K] [CharZero K] :
     MinimumOrdinaryFunctionField →+* FractionRing (MvPolynomial TestVariable K) :=
-  IsFractionRing.lift (K := MinimumOrdinaryFunctionField) (minimum_ordinary_polynomial_extension_injective K)
+  IsFractionRing.lift (K := MinimumOrdinaryFunctionField) (MinimumRationalFunctionFieldProof_minimum_ordinary_polynomial_extension_injective K)
 
 theorem minimum_ordinary_field_embedding_polynomial (K : Type*) [Field K] [CharZero K]
     (p : MinimumOrdinaryPolynomial) :
     minimumOrdinaryFieldEmbedding K (algebraMap _ MinimumOrdinaryFunctionField p) =
       algebraMap (MvPolynomial TestVariable K) (FractionRing (MvPolynomial TestVariable K))
         (map (Rat.castHom K) p) :=
-  IsFractionRing.lift_algebraMap (minimum_ordinary_polynomial_extension_injective K) p
+  IsFractionRing.lift_algebraMap (MinimumRationalFunctionFieldProof_minimum_ordinary_polynomial_extension_injective K) p
 
 /-- First pass from the independent conjugate slots to ordinary slots,
 then include the result in the function field. -/
@@ -54,7 +58,7 @@ theorem minimum_ordinary_function_include_injective {K : Type*} [Field K] (ω : 
 /-- The shifted coordinates after the ordinary change of variables
 descend to rational functions with rational coefficients. -/
 theorem minimum_ordinary_shifted_coordinate_image {K : Type*} [Field K] [CharZero K]
-    (f : E →+* K) (hf : Function.Injective f) (k : Fin 3) :
+    (f : MinimumRationalFunctionFieldAux_E →+* K) (hf : Function.Injective f) (k : Fin 3) :
     minimumOrdinaryFieldEmbedding K (minimumOrdinaryShiftedCoordinate k) =
       minimumShiftedCoordinate (f QuadraticAlgebra.omega)
         (minimumOrdinaryFunctionInclude (f QuadraticAlgebra.omega)) k := by
@@ -62,7 +66,7 @@ theorem minimum_ordinary_shifted_coordinate_image {K : Type*} [Field K] [CharZer
   let inc := minimumOrdinaryFunctionInclude ω
   have hω : ω ≠ ω^2 := by
     simpa only [ω, map_pow] using hf.ne
-      (show (QuadraticAlgebra.omega : E) ≠ QuadraticAlgebra.omega^2 by decide)
+      (show (QuadraticAlgebra.omega : MinimumRationalFunctionFieldAux_E) ≠ QuadraticAlgebra.omega^2 by decide)
   have hinc := minimum_ordinary_function_include_injective ω hω
   have hmap : (Rat.castHom K).comp (Int.castRingHom ℚ) = Int.castRingHom K := by
     apply RingHom.ext

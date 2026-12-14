@@ -1,9 +1,13 @@
-import Mathlib.Algebra.Polynomial.Eval.Irreducible
-import Mathlib.RingTheory.Polynomial.GaussLemma
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
-import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
-import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
+module
+
+public import Mathlib.Algebra.Polynomial.Eval.Irreducible
+public import Mathlib.RingTheory.Polynomial.GaussLemma
+public import Mathlib.RingTheory.Polynomial.UniqueFactorization
+public import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+public import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
+public import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

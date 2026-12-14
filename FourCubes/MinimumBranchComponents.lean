@@ -1,10 +1,16 @@
-import FourCubes.MinimumTableVariety
-import FourCubes.MinimumBranchDimension
-import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
-import Mathlib.RingTheory.Polynomial.Basic
-import Mathlib.FieldTheory.PrimitiveElement
+module
+
+public import FourCubes.MinimumTableVariety
+public import FourCubes.MinimumBranchDimension
+public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+public import Mathlib.RingTheory.Polynomial.Basic
+public import Mathlib.FieldTheory.PrimitiveElement
+
+@[expose] public section
 
 namespace FourCubes.Minimum
+
+attribute [local instance 2000] OreLocalization.instAlgebra
 
 open MvPolynomial
 
@@ -264,9 +270,13 @@ theorem minimum_dominant_branch_polynomial_inverse_bound {n : ℕ}
       (((aeval w) Q : minimumRationalTableField) : MinimumOrdinaryFunctionField) =
         algebraMap MinimumOrdinaryPolynomial MinimumOrdinaryFunctionField (aeval inverse Q) := by
     let inc := IsScalarTower.toAlgHom ℚ MinimumOrdinaryPolynomial MinimumOrdinaryFunctionField
-    have h : minimumRationalTableField.val.comp (aeval w) = inc.comp (aeval inverse) := by
+    let incl : minimumRationalTableField →ₐ[ℚ] MinimumOrdinaryFunctionField :=
+      @MinimumTableVarietyAux_ratAlgHomOfRingHom _ _ _ _ _ _
+        (algebraMap (↥minimumRationalTableField) MinimumOrdinaryFunctionField)
+    have h : incl.comp (aeval w) = inc.comp (aeval inverse) := by
       ext j
-      simpa only [AlgHom.comp_apply, aeval_X, inc, IsScalarTower.toAlgHom_apply, IntermediateField.coe_val] using hw j
+      simp only [AlgHom.comp_apply, aeval_X]
+      exact hw j
     exact DFunLike.congr_fun h Q
   apply minimum_rational_table_inverse_requires_eleven_coordinates inverse
     (fun j => hw j ▸ (w j).property) (fun r k => a (r,k))

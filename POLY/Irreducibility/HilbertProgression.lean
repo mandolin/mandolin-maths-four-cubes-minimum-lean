@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Finset.Insert
 public import Mathlib.Data.Int.ModEq
 
-import Mathlib.Tactic.LinearCombination
+public import Mathlib.Tactic.LinearCombination
 
 /-!
 # Properties of integer points holding on arithmetic progressions
@@ -31,7 +31,7 @@ how the conditions in Hilbert's irreducibility theorem are combined.
   `t ↦ b + a t` hold on progressions holds on subprogressions.
 -/
 
-public section
+@[expose] public section
 
 namespace POLY
 

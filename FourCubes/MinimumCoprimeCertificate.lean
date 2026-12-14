@@ -1,28 +1,32 @@
-import FourCubes.CoprimeEliminationCertificate
-import FourCubes.MinimumCoprimeModerateTail
-import FourCubes.LargePrimeFiber
+module
+
+public import FourCubes.CoprimeEliminationCertificate
+public import FourCubes.MinimumCoprimeModerateTail
+public import FourCubes.LargePrimeFiber
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum
 
 open MvPolynomial IntegerBoxSieve
 
-private noncomputable def testVariableEquiv : TestVariable ≃ Fin 15 :=
+noncomputable def MinimumCoprimeCertificateAux_testVariableEquiv : TestVariable ≃ Fin 15 :=
   Fintype.equivFinOfCardEq (by decide)
 
 private theorem map_test_rename {R : Type*} [CommRing R] (g : ℤ →+* R)
     (P : MvPolynomial TestVariable ℤ) :
-    map g (rename testVariableEquiv P) = rename testVariableEquiv (map g P) :=
-  map_rename g testVariableEquiv P
+    map g (rename MinimumCoprimeCertificateAux_testVariableEquiv P) = rename MinimumCoprimeCertificateAux_testVariableEquiv (map g P) :=
+  map_rename g MinimumCoprimeCertificateAux_testVariableEquiv P
 
 private theorem certificate_for_test_polynomials
     (H : Fin 4 → MvPolynomial TestVariable ℤ) (hzero : H 0 ≠ 0)
     (hcoprime : ∀ d : MinimumOrdinaryPolynomial,
       (∀ j, d ∣ map (algebraMap ℤ ℚ) (H j)) → IsUnit d) :
-    Nonempty (EliminationCertificate (fun j => rename testVariableEquiv (H j)) 0) := by
-  let e := renameEquiv ℚ testVariableEquiv
+    Nonempty (EliminationCertificate (fun j => rename MinimumCoprimeCertificateAux_testVariableEquiv (H j)) 0) := by
+  let e := renameEquiv ℚ MinimumCoprimeCertificateAux_testVariableEquiv
   apply exists_eliminationCertificate
-  · exact (map_ne_zero_iff _ (rename_injective _ testVariableEquiv.injective)).mpr hzero
+  · exact (map_ne_zero_iff _ (rename_injective _ MinimumCoprimeCertificateAux_testVariableEquiv.injective)).mpr hzero
   · intro d h
     have hdiv (j : Fin 4) : e.symm d ∣ map (algebraMap ℤ ℚ) (H j) := by
       have hj := h j
@@ -48,14 +52,14 @@ theorem coprime_local_loss_of_no_common_factor
   classical
   obtain ⟨C₀⟩ := certificate_for_test_polynomials H hzero hcoprime
   let E := C₀.eliminant
-  let A := shearedPolynomial C₀.direction (rename testVariableEquiv (H 0))
+  let A := shearedPolynomial C₀.direction (rename MinimumCoprimeCertificateAux_testVariableEquiv (H 0))
   obtain ⟨m,hm⟩ := exists_coeff_ne_zero C₀.eliminant_ne
   let B := max (E.coeff m).natAbs C₀.leadingConstant.natAbs
   refine coprime_local_loss_of_elimination H B (E.totalDegree * A.natDegree) ?_
   intro p _ hp
   let g := Int.castRingHom (ZMod p)
   let c : Fin 14 → ZMod p := fun i => g (C₀.direction i)
-  let e := (Equiv.arrowCongr testVariableEquiv (Equiv.refl (ZMod p))).trans (shearAssignment c)
+  let e := (Equiv.arrowCongr MinimumCoprimeCertificateAux_testVariableEquiv (Equiv.refl (ZMod p))).trans (shearAssignment c)
   have he : map g E ≠ 0 := by
     intro he
     have hz := congrArg (fun q : MvPolynomial (Fin 14) (ZMod p) => q.coeff m) he
@@ -74,14 +78,14 @@ theorem coprime_local_loss_of_no_common_factor
   · simpa only [hleading,eval_C] using ha
   · intro x hx
     have hpnt : Fin.cases (e x).2 (fun i => (e x).1 i + c i*(e x).2) =
-        x ∘ testVariableEquiv.symm := (shearAssignment c).left_inv (x ∘ testVariableEquiv.symm)
+        x ∘ MinimumCoprimeCertificateAux_testVariableEquiv.symm := (shearAssignment c).left_inv (x ∘ MinimumCoprimeCertificateAux_testVariableEquiv.symm)
     have hroot (j : Fin 4) :
-        (map g (rename testVariableEquiv (H j))).eval
+        (map g (rename MinimumCoprimeCertificateAux_testVariableEquiv (H j))).eval
           (Fin.cases (e x).2 (fun i => (e x).1 i + c i*(e x).2)) = 0 := by
       rw [hpnt,map_test_rename,eval_rename]
       simpa [Function.comp_def] using hx j
     refine ⟨C₀.eval_eliminant_of_common_zero g (e x).1 (e x).2 hroot,?_⟩
-    rw [show A = shearedPolynomial C₀.direction (rename testVariableEquiv (H 0)) from rfl,
+    rw [show A = shearedPolynomial C₀.direction (rename MinimumCoprimeCertificateAux_testVariableEquiv (H 0)) from rfl,
       shearedPolynomial_map,shearedPolynomial_eval]
     exact hroot 0
 
@@ -99,7 +103,7 @@ theorem count_very_large_primes_le
   obtain ⟨C₀⟩ := certificate_for_test_polynomials H hzero hcoprime
   let c := C₀.direction
   let E := C₀.eliminant
-  let A := shearedPolynomial c (rename testVariableEquiv (H 0))
+  let A := shearedPolynomial c (rename MinimumCoprimeCertificateAux_testVariableEquiv (H 0))
   let K : ℕ := 1 + ∑ i, (c i).natAbs
   let S : ℕ := ∑ m ∈ E.support, (E.coeff m).natAbs
   let k := E.totalDegree+1
@@ -115,7 +119,7 @@ theorem count_very_large_primes_le
     ∃ p : ℕ, 2*N < p ∧ p.Prime ∧ (p : ℤ) ∣ E.eval u ∧ (p : ℤ) ∣ (F u).eval t)
     (Classical.decPred _) T
   let Bundle (u : Fin 14 → ℤ) := (Fiber u).map ⟨fun t => (u,t), fun _ _ h => (Prod.mk.inj h).2⟩
-  let e := (Equiv.arrowCongr testVariableEquiv (Equiv.refl ℤ)).trans (shearAssignment c)
+  let e := (Equiv.arrowCongr MinimumCoprimeCertificateAux_testVariableEquiv (Equiv.refl ℤ)).trans (shearAssignment c)
   have hK : 1 ≤ K := by simp [K]
   have hNR : N ≤ R := by
     exact Nat.le_mul_of_pos_left _ (by omega)
@@ -165,10 +169,10 @@ theorem count_very_large_primes_le
     have hs' (i : TestVariable) : -(N : ℤ) ≤ s i ∧ s i ≤ N := by
       simp only [minimumIntegerBox,Fintype.mem_piFinset,Finset.mem_Icc] at hs
       exact hs i
-    let x := s ∘ testVariableEquiv.symm
+    let x := s ∘ MinimumCoprimeCertificateAux_testVariableEquiv.symm
     let u := (e s).1
     let t := (e s).2
-    have ht : t ∈ T := Finset.mem_Icc.mpr (hs' (testVariableEquiv.symm 0))
+    have ht : t ∈ T := Finset.mem_Icc.mpr (hs' (MinimumCoprimeCertificateAux_testVariableEquiv.symm 0))
     have hu' : u ∈ U := by
       apply IntegerBoxSieve.mem_box.mpr
       intro i
@@ -191,12 +195,12 @@ theorem count_very_large_primes_le
         ⟨(@Finset.mem_filter _ (fun u => E.eval u = 0) (Classical.decPred _) _ _).mpr ⟨hu',he⟩,ht⟩)
     · have hpnt : Fin.cases t (fun i => u i + c i*t) = x := (shearAssignment c).left_inv x
       have hdiv (j : Fin 4) : (p : ℤ) ∣
-          (rename testVariableEquiv (H j)).eval (Fin.cases t (fun i => u i + c i*t)) := by
+          (rename MinimumCoprimeCertificateAux_testVariableEquiv (H j)).eval (Fin.cases t (fun i => u i + c i*t)) := by
         rw [hpnt,eval_rename]
         simpa [x,Function.comp_def] using hd j
       have htF : t ∈ Fiber u := by
         have hdt : (p : ℤ) ∣ (F u).eval t := by
-          change (p : ℤ) ∣ ((shearedPolynomial c (rename testVariableEquiv (H 0))).map (eval u)).eval t
+          change (p : ℤ) ∣ ((shearedPolynomial c (rename MinimumCoprimeCertificateAux_testVariableEquiv (H 0))).map (eval u)).eval t
           rw [shearedPolynomial_eval]
           exact hdiv 0
         have hdE := C₀.dvd_eval_eliminant u t (p : ℤ) hdiv

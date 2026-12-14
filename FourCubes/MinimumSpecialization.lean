@@ -1,6 +1,10 @@
-import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Algebra.Polynomial.Degree.Units
-import Mathlib.RingTheory.Polynomial.GaussLemma
+module
+
+public import Mathlib.Algebra.Polynomial.Degree.Lemmas
+public import Mathlib.Algebra.Polynomial.Degree.Units
+public import Mathlib.RingTheory.Polynomial.GaussLemma
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

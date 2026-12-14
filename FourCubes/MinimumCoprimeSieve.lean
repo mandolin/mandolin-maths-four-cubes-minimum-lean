@@ -1,14 +1,18 @@
-import FourCubes.FiniteFieldElimination
-import FourCubes.IntegerBoxSieve
-import FourCubes.IntegerSieveProduct
-import FourCubes.MinimumDensity
-import Mathlib.Data.Nat.PrimeFin
+module
+
+public import FourCubes.FiniteFieldElimination
+public import FourCubes.IntegerBoxSieve
+public import FourCubes.IntegerSieveProduct
+public import FourCubes.MinimumDensity
+public import Mathlib.Data.Nat.PrimeFin
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
 open MvPolynomial
 
-private noncomputable def goodResidues
+noncomputable def MinimumCoprimeSieveAux_goodResidues
     (H : Fin 4 → MvPolynomial TestVariable ℤ) (p : ℕ) [NeZero p] :
     Finset (TestVariable → ZMod p) := by
   classical
@@ -20,17 +24,17 @@ is one, so that products can be taken over arbitrary finite index sets. -/
 noncomputable def coprimeLocalProportion (H : Fin 4 → MvPolynomial TestVariable ℤ) (p : ℕ) : ℚ :=
   if hp : p.Prime then
     letI : NeZero p := ⟨hp.ne_zero⟩
-    (goodResidues H p).card / (p : ℚ)^15
+    (MinimumCoprimeSieveAux_goodResidues H p).card / (p : ℚ)^15
   else 1
 
 private theorem mem_goodResidues_reduce
     (H : Fin 4 → MvPolynomial TestVariable ℤ) (p : ℕ) [NeZero p] (s : TestVariable → ℤ) :
-    IntegerBoxSieve.reduce p s ∈ goodResidues H p ↔ ∃ j, ¬ (p : ℤ) ∣ (H j).eval s := by
+    IntegerBoxSieve.reduce p s ∈ MinimumCoprimeSieveAux_goodResidues H p ↔ ∃ j, ¬ (p : ℤ) ∣ (H j).eval s := by
   classical
   have he (j : Fin 4) : (map (Int.castRingHom (ZMod p)) (H j)).eval (IntegerBoxSieve.reduce p s) =
       ((H j).eval s : ZMod p) :=
     (eval_map _ _ _).trans (eval₂_comp (Int.castRingHom (ZMod p)) s (H j)).symm
-  simp only [goodResidues,Finset.mem_filter,Finset.mem_univ,true_and,he]
+  simp only [MinimumCoprimeSieveAux_goodResidues,Finset.mem_filter,Finset.mem_univ,true_and,he]
   exact exists_congr (fun j => not_congr (ZMod.intCast_zmod_eq_zero_iff_dvd ((H j).eval s) p))
 
 private theorem coprimeLocalProportion_pos_le_one (H : Fin 4 → MvPolynomial TestVariable ℤ)
@@ -40,10 +44,10 @@ private theorem coprimeLocalProportion_pos_le_one (H : Fin 4 → MvPolynomial Te
   by_cases hp : p.Prime
   · letI : NeZero p := ⟨hp.ne_zero⟩
     obtain ⟨s,hs⟩ := hlocal p hp
-    have hcard : (goodResidues H p).card ≤ p^15 := by
-      have h := Finset.card_le_univ (goodResidues H p)
+    have hcard : (MinimumCoprimeSieveAux_goodResidues H p).card ≤ p^15 := by
+      have h := Finset.card_le_univ (MinimumCoprimeSieveAux_goodResidues H p)
       rwa [Fintype.card_fun,ZMod.card,show Fintype.card TestVariable = 15 by decide] at h
-    have hpos : 0 < (goodResidues H p).card :=
+    have hpos : 0 < (MinimumCoprimeSieveAux_goodResidues H p).card :=
       Finset.card_pos.mpr ⟨_,(mem_goodResidues_reduce H p s).mpr hs⟩
     rw [coprimeLocalProportion,dif_pos hp]
     have hpQ : (0 : ℚ) < p := by exact_mod_cast hp.pos
@@ -62,7 +66,7 @@ theorem minimum_finite_prime_sieve_bound
   let M := ∏ p ∈ P, p
   letI : NeZero M := ⟨Finset.prod_ne_zero_iff.mpr fun p h => (hp p h).ne_zero⟩
   letI (p : P) : NeZero p.val := ⟨(hp p p.property).ne_zero⟩
-  let A (p : P) := goodResidues H p
+  let A (p : P) := MinimumCoprimeSieveAux_goodResidues H p
   letI : NeZero (∏ p ∈ P, id p) := ⟨Finset.prod_ne_zero_iff.mpr fun p h => (hp p h).ne_zero⟩
   let J : Finset (TestVariable → ZMod M) := IntegerBoxSieve.jointResidues P id A
   have hP : Set.Pairwise (↑P : Set ℕ) fun p q => p.Coprime q := by
@@ -120,12 +124,12 @@ theorem coprime_local_loss_eq_bad_proportion
     1 - coprimeLocalProportion H p = (coprimeBadResidues H p).card/(p : ℚ)^15 := by
   classical
   have hp : p.Prime := Fact.out
-  have htotal : (goodResidues H p).card + (coprimeBadResidues H p).card = p^15 := by
-    simpa only [goodResidues,coprimeBadResidues,not_exists,not_not,Finset.card_univ,Fintype.card_fun,
+  have htotal : (MinimumCoprimeSieveAux_goodResidues H p).card + (coprimeBadResidues H p).card = p^15 := by
+    simpa only [MinimumCoprimeSieveAux_goodResidues,coprimeBadResidues,not_exists,not_not,Finset.card_univ,Fintype.card_fun,
       ZMod.card,show Fintype.card TestVariable = 15 by decide] using
       (Finset.card_filter_add_card_filter_not (s := Finset.univ)
         (fun x : TestVariable → ZMod p => ∃ j, (map (Int.castRingHom (ZMod p)) (H j)).eval x ≠ 0))
-  have htotalQ : (↑(goodResidues H p).card : ℚ) + (coprimeBadResidues H p).card = (p : ℚ)^15 := by
+  have htotalQ : (↑(MinimumCoprimeSieveAux_goodResidues H p).card : ℚ) + (coprimeBadResidues H p).card = (p : ℚ)^15 := by
     exact_mod_cast htotal
   have hpQ : (0 : ℚ) < p := by exact_mod_cast hp.pos
   have hpow := pow_ne_zero 15 hpQ.ne'
@@ -165,15 +169,15 @@ theorem coprime_local_loss_of_elimination
     have hc := IntegerBoxSieve.card_mul_le_of_elimination E hE A hA _ hbad
     rw [Finset.card_map,ZMod.card] at hc
     have hc' : bad.card * p ≤ D * p^14 := hc.trans (Nat.mul_le_mul_right _ hD)
-    have htotal : (goodResidues H p).card + bad.card = p^15 := by
-      simpa only [goodResidues,bad,not_exists,not_not,Finset.card_univ,Fintype.card_fun,
+    have htotal : (MinimumCoprimeSieveAux_goodResidues H p).card + bad.card = p^15 := by
+      simpa only [MinimumCoprimeSieveAux_goodResidues,bad,not_exists,not_not,Finset.card_univ,Fintype.card_fun,
         ZMod.card,show Fintype.card TestVariable = 15 by decide] using
         (Finset.card_filter_add_card_filter_not (s := Finset.univ)
           (fun x : TestVariable → ZMod p => ∃ j, (map (Int.castRingHom (ZMod p)) (H j)).eval x ≠ 0))
-    have htotalQ : (↑(goodResidues H p).card : ℚ) + bad.card = (p : ℚ)^15 := by
+    have htotalQ : (↑(MinimumCoprimeSieveAux_goodResidues H p).card : ℚ) + bad.card = (p : ℚ)^15 := by
       exact_mod_cast htotal
     have hpow := pow_ne_zero 15 hpQ.ne'
-    have hloss : 1 - (↑(goodResidues H p).card : ℚ)/(p : ℚ)^15 = bad.card/(p : ℚ)^15 := by
+    have hloss : 1 - (↑(MinimumCoprimeSieveAux_goodResidues H p).card : ℚ)/(p : ℚ)^15 = bad.card/(p : ℚ)^15 := by
       field_simp
       linarith
     rw [hloss]

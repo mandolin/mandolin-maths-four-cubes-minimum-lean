@@ -5,7 +5,7 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Bounds.Basic
 
-public section
+@[expose] public section
 
 namespace FourCubesStatement
 

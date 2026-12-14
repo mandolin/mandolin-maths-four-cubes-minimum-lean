@@ -1,4 +1,8 @@
-import FourCubes.MinimumCoprimeSieve
+module
+
+public import FourCubes.MinimumCoprimeSieve
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

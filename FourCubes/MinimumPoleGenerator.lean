@@ -1,6 +1,10 @@
-import FourCubes.MinimumSchurPolynomial
-import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
-import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+module
+
+public import FourCubes.MinimumSchurPolynomial
+public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+public import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

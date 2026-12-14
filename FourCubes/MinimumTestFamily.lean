@@ -1,9 +1,13 @@
-import FourCubes.MinimumGcdTable
-import FourCubes.MinimumIntersection
-import FourCubes.MinimumGradedSquare
-import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.RingTheory.AlgebraicIndependent.Basic
-import Mathlib.RingTheory.Coprime.Lemmas
+module
+
+public import FourCubes.MinimumGcdTable
+public import FourCubes.MinimumIntersection
+public import FourCubes.MinimumGradedSquare
+public import Mathlib.Algebra.MvPolynomial.CommRing
+public import Mathlib.RingTheory.AlgebraicIndependent.Basic
+public import Mathlib.RingTheory.Coprime.Lemmas
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
@@ -11,24 +15,24 @@ set_option maxHeartbeats 2500000
 
 open MvPolynomial
 
-private abbrev E := Eisenstein.IntegerRing
+abbrev MinimumTestFamilyAux_E := Eisenstein.IntegerRing
 
 /-- The common denominator of the three shifted coordinates. -/
 noncomputable def minimumTestL (R : Type*) [CommRing R] : MvPolynomial TestVariable R :=
   ∏ i : Fin 6, X (.inl i)
 
-private def integralBaseCoordinate (j : Fin 6) : Fin 3 → E :=
+def MinimumTestFamilyAux_integralBaseCoordinate (j : Fin 6) : Fin 3 → MinimumTestFamilyAux_E :=
   let b := integralMinimumBasePoint j
   ![b.a,b.b,b.c]
 
-private noncomputable def minimumTestVCoord (k : Fin 3) : MvPolynomial TestVariable E :=
-  minimumTestL E * X (.inr (.inr k)) +
+noncomputable def MinimumTestFamilyAux_minimumTestVCoord (k : Fin 3) : MvPolynomial TestVariable MinimumTestFamilyAux_E :=
+  minimumTestL MinimumTestFamilyAux_E * X (.inr (.inr k)) +
     ∑ j : Fin 6, (∏ l ∈ Finset.univ.erase j, X (.inl l)) * X (.inr (.inl j)) *
-      C (integralBaseCoordinate j k)
+      C (MinimumTestFamilyAux_integralBaseCoordinate j k)
 
 /-- The cleared triple V of §2 in the independent Eisenstein variables. -/
-noncomputable def minimumTestV : Triple (MvPolynomial TestVariable E) :=
-  ⟨minimumTestVCoord 0, minimumTestVCoord 1, minimumTestVCoord 2⟩
+noncomputable def minimumTestV : Triple (MvPolynomial TestVariable MinimumTestFamilyAux_E) :=
+  ⟨MinimumTestFamilyAux_minimumTestVCoord 0, MinimumTestFamilyAux_minimumTestVCoord 1, MinimumTestFamilyAux_minimumTestVCoord 2⟩
 
 private theorem test_cubic_map {R S : Type*} [CommRing R] [CommRing S]
     (f : R →+* S) (v : Triple R) :
@@ -45,19 +49,19 @@ private theorem integral_base_point_cubic_zero :
   fin_cases i <;> exact rfl
 
 private theorem minimumTestV_mod_e {S : Type*} [CommRing S] (i : Fin 6)
-    (q : MvPolynomial TestVariable E →+* S) (hq : q (X (.inl i)) = 0) :
+    (q : MvPolynomial TestVariable MinimumTestFamilyAux_E →+* S) (hq : q (X (.inl i)) = 0) :
     let b := integralMinimumBasePoint i
     let s := q ((∏ l ∈ Finset.univ.erase i, X (.inl l)) * X (.inr (.inl i)))
     (⟨q minimumTestV.a, q minimumTestV.b, q minimumTestV.c⟩ : Triple S) =
       ⟨s*q (C b.a), s*q (C b.b), s*q (C b.c)⟩ := by
   dsimp only
-  have hL : q (minimumTestL E) = 0 := by
+  have hL : q (minimumTestL MinimumTestFamilyAux_E) = 0 := by
     rw [minimumTestL, map_prod]
     exact Finset.prod_eq_zero (f := fun j => q (X (.inl j))) (Finset.mem_univ i) hq
-  have h (k : Fin 3) : q (minimumTestVCoord k) =
+  have h (k : Fin 3) : q (MinimumTestFamilyAux_minimumTestVCoord k) =
       q ((∏ l ∈ Finset.univ.erase i, X (.inl l)) * X (.inr (.inl i))) *
-        q (C (integralBaseCoordinate i k)) := by
-    simp only [minimumTestVCoord, map_add, map_sum, map_mul, hL, zero_mul, zero_add]
+        q (C (MinimumTestFamilyAux_integralBaseCoordinate i k)) := by
+    simp only [MinimumTestFamilyAux_minimumTestVCoord, map_add, map_sum, map_mul, hL, zero_mul, zero_add]
     apply Finset.sum_eq_single i
     · intro j _ hj
       have hz : q (∏ l ∈ Finset.univ.erase j, X (.inl l)) = 0 := by
@@ -70,7 +74,7 @@ private theorem minimumTestV_mod_e {S : Type*} [CommRing S] (i : Fin 6)
   exact ⟨h 0, h 1, h 2⟩
 
 private theorem cubic_scaled_base_point_zero {R : Type*} [CommRing R]
-    (f : E →+* R) (i : Fin 6) (s : R) :
+    (f : MinimumTestFamilyAux_E →+* R) (i : Fin 6) (s : R) :
     let b := integralMinimumBasePoint i
     cubic ⟨s*f b.a, s*f b.b, s*f b.c⟩ = Quadruple.mk 0 0 0 0 := by
   dsimp only
@@ -82,7 +86,7 @@ private theorem cubic_scaled_base_point_zero {R : Type*} [CommRing R]
   simp [Quadruple.map, Quadruple.scale]
 
 private theorem minimumTestV_cubic_mod_e {S : Type*} [CommRing S] (i : Fin 6)
-    (q : MvPolynomial TestVariable E →+* S) (hq : q (X (.inl i)) = 0) :
+    (q : MvPolynomial TestVariable MinimumTestFamilyAux_E →+* S) (hq : q (X (.inl i)) = 0) :
     (cubic minimumTestV).map q = Quadruple.mk 0 0 0 0 := by
   let s := q ((∏ l ∈ Finset.univ.erase i, X (.inl l)) * X (.inr (.inl i)))
   have h := test_cubic_map q minimumTestV
@@ -95,20 +99,20 @@ private theorem minimumTestV_cubic_mod_e {S : Type*} [CommRing S] (i : Fin 6)
 divide the polynomial simultaneously. -/
 theorem minimumTestL_dvd_cubic :
     ∀ coord : Fin 4,
-      minimumTestL E ∣ ![(cubic minimumTestV).x, (cubic minimumTestV).y,
+      minimumTestL MinimumTestFamilyAux_E ∣ ![(cubic minimumTestV).x, (cubic minimumTestV).y,
         (cubic minimumTestV).z, (cubic minimumTestV).w] coord := by
   intro coord
   apply Fintype.prod_dvd_of_isRelPrime
   · intro i j hij
-    have hp : Prime (X (.inl i) : MvPolynomial TestVariable E) := X_prime
+    have hp : Prime (X (.inl i) : MvPolynomial TestVariable MinimumTestFamilyAux_E) := X_prime
     exact hp.irreducible.isRelPrime_iff_not_dvd.mpr (fun h => hij (Sum.inl.inj (X_dvd_X.mp h)))
   · intro i
-    let I : Ideal (MvPolynomial TestVariable E) := Ideal.span {X (.inl i)}
+    let I : Ideal (MvPolynomial TestVariable MinimumTestFamilyAux_E) := Ideal.span {X (.inl i)}
     let q := Ideal.Quotient.mk I
     have hq : q (X (.inl i)) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
     apply Ideal.mem_span_singleton.mp
     apply Ideal.Quotient.eq_zero_iff_mem.mp
-    have h := minimumTestV_cubic_mod_e (S := MvPolynomial TestVariable E ⧸ I) i q hq
+    have h := minimumTestV_cubic_mod_e (S := MvPolynomial TestVariable MinimumTestFamilyAux_E ⧸ I) i q hq
     fin_cases coord
     · exact congrArg Quadruple.x h
     · exact congrArg Quadruple.y h
@@ -117,11 +121,11 @@ theorem minimumTestL_dvd_cubic :
 
 /-- The polynomial test family H = F(V)/L over the Eisenstein integers in
 the independent variables. -/
-noncomputable def minimumTestH : Quadruple (MvPolynomial TestVariable E) :=
+noncomputable def minimumTestH : Quadruple (MvPolynomial TestVariable MinimumTestFamilyAux_E) :=
   ⟨(minimumTestL_dvd_cubic 0).choose, (minimumTestL_dvd_cubic 1).choose,
     (minimumTestL_dvd_cubic 2).choose, (minimumTestL_dvd_cubic 3).choose⟩
 
-theorem minimumTestH_mul_L : minimumTestH.scale (minimumTestL E) = cubic minimumTestV := by
+theorem minimumTestH_mul_L : minimumTestH.scale (minimumTestL MinimumTestFamilyAux_E) = cubic minimumTestV := by
   apply Quadruple.ext
   · exact (minimumTestL_dvd_cubic 0).choose_spec.symm
   · exact (minimumTestL_dvd_cubic 1).choose_spec.symm
@@ -129,9 +133,9 @@ theorem minimumTestH_mul_L : minimumTestH.scale (minimumTestL E) = cubic minimum
   · exact (minimumTestL_dvd_cubic 3).choose_spec.symm
 
 theorem minimumTestH_cubeSum : minimumTestH.cubeSum = 0 := by
-  have h : (minimumTestL E)^3 * minimumTestH.cubeSum = 0 := by
+  have h : (minimumTestL MinimumTestFamilyAux_E)^3 * minimumTestH.cubeSum = 0 := by
     rw [← Quadruple.cubeSum_scale, minimumTestH_mul_L, cubic_cubeSum]
-  have hL : minimumTestL E ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun _ _ => X_ne_zero _)
+  have hL : minimumTestL MinimumTestFamilyAux_E ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun _ _ => X_ne_zero _)
   exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ hL)
 
 private theorem test_scale_map {R S : Type*} [CommRing R] [CommRing S]
@@ -140,7 +144,7 @@ private theorem test_scale_map {R S : Type*} [CommRing R] [CommRing S]
   apply Quadruple.ext <;> simp [Quadruple.scale, Quadruple.map]
 
 /-- The test point s₀, with eᵢ = 1, yᵢ = 0 and Z = (1,-1,-1). -/
-def minimumTestBaseInput : TestVariable → E
+def minimumTestBaseInput : TestVariable → MinimumTestFamilyAux_E
   | .inl _ => 1
   | .inr (.inl _) => 0
   | .inr (.inr k) => ![1,-1,-1] k
@@ -149,82 +153,82 @@ def minimumTestBaseInput : TestVariable → E
 sums used in the inert-prime argument. -/
 theorem minimumTestH_base_value :
     minimumTestH.map (eval minimumTestBaseInput) = ⟨3,-6,5,4⟩ := by
-  have hL : eval minimumTestBaseInput (minimumTestL E) = 1 := by
+  have hL : eval minimumTestBaseInput (minimumTestL MinimumTestFamilyAux_E) = 1 := by
     simp [minimumTestL, minimumTestBaseInput, map_prod]
-  have hV (k : Fin 3) : eval minimumTestBaseInput (minimumTestVCoord k) = ![1,-1,-1] k := by
-    simp [minimumTestVCoord, hL, minimumTestBaseInput, map_mul, map_sum]
+  have hV (k : Fin 3) : eval minimumTestBaseInput (MinimumTestFamilyAux_minimumTestVCoord k) = ![1,-1,-1] k := by
+    simp [MinimumTestFamilyAux_minimumTestVCoord, hL, minimumTestBaseInput, map_mul, map_sum]
   have h := congrArg (Quadruple.map (eval minimumTestBaseInput)) minimumTestH_mul_L
   rw [test_scale_map (eval minimumTestBaseInput), hL, test_cubic_map (eval minimumTestBaseInput)] at h
   change (minimumTestH.map (eval minimumTestBaseInput)).scale 1 =
-      cubic ⟨eval minimumTestBaseInput (minimumTestVCoord 0),
-        eval minimumTestBaseInput (minimumTestVCoord 1), eval minimumTestBaseInput (minimumTestVCoord 2)⟩ at h
+      cubic ⟨eval minimumTestBaseInput (MinimumTestFamilyAux_minimumTestVCoord 0),
+        eval minimumTestBaseInput (MinimumTestFamilyAux_minimumTestVCoord 1), eval minimumTestBaseInput (MinimumTestFamilyAux_minimumTestVCoord 2)⟩ at h
   simp only [Quadruple.scale, one_mul, hV] at h
   exact h.trans (by rfl)
 
-theorem minimumTestH_base_primitive (d : E)
+theorem minimumTestH_base_primitive (d : MinimumTestFamilyAux_E)
     (hx : d ∣ (minimumTestH.map (eval minimumTestBaseInput)).x)
     (hz : d ∣ (minimumTestH.map (eval minimumTestBaseInput)).z) : d ∣ 1 := by
   rw [minimumTestH_base_value] at hx hz
-  exact (show 2*(3 : E)-5 = 1 by decide) ▸ dvd_sub (dvd_mul_of_dvd_right hx 2) hz
+  exact (show 2*(3 : MinimumTestFamilyAux_E)-5 = 1 by decide) ▸ dvd_sub (dvd_mul_of_dvd_right hx 2) hz
 
 section ShiftedCoordinates
 
-private noncomputable def testChartShift {F : Type*} [Field F]
-    (g : E →+* F) (e y : Fin 6 → F) (k : Fin 3) : F :=
-  ∑ j : Fin 6, y j * g (integralBaseCoordinate j k) / e j
+noncomputable def MinimumTestFamilyAux_testChartShift {F : Type*} [Field F]
+    (g : MinimumTestFamilyAux_E →+* F) (e y : Fin 6 → F) (k : Fin 3) : F :=
+  ∑ j : Fin 6, y j * g (MinimumTestFamilyAux_integralBaseCoordinate j k) / e j
 
-private noncomputable def testChartWith {F : Type*} [Field F] (g : E →+* F) (e y : Fin 6 → F) :
-    MvPolynomial TestVariable E →+* MvPolynomial (Fin 3) F :=
+noncomputable def MinimumTestFamilyAux_testChartWith {F : Type*} [Field F] (g : MinimumTestFamilyAux_E →+* F) (e y : Fin 6 → F) :
+    MvPolynomial TestVariable MinimumTestFamilyAux_E →+* MvPolynomial (Fin 3) F :=
   eval₂Hom (C.comp g) fun
     | .inl j => C (e j)
     | .inr (.inl j) => C (y j)
-    | .inr (.inr k) => X k - C (testChartShift g e y k)
+    | .inr (.inr k) => X k - C (MinimumTestFamilyAux_testChartShift g e y k)
 
 /-- Coefficient field keeping the twelve e and y coordinates independent. -/
-abbrev MinimumTestCoefficients := FractionRing (MvPolynomial (Fin 6 ⊕ Fin 6) E)
+abbrev MinimumTestCoefficients := FractionRing (MvPolynomial (Fin 6 ⊕ Fin 6) MinimumTestFamilyAux_E)
 
-private abbrev TestK := MinimumTestCoefficients
+abbrev MinimumTestFamilyAux_TestK := MinimumTestCoefficients
 
-private noncomputable def testCoeff : MvPolynomial (Fin 6 ⊕ Fin 6) E →+* TestK :=
+noncomputable def MinimumTestFamilyAux_testCoeff : MvPolynomial (Fin 6 ⊕ Fin 6) MinimumTestFamilyAux_E →+* MinimumTestFamilyAux_TestK :=
   algebraMap _ _
 
-private noncomputable def testE (j : Fin 6) : TestK := testCoeff (X (.inl j))
+noncomputable def MinimumTestFamilyAux_testE (j : Fin 6) : MinimumTestFamilyAux_TestK := MinimumTestFamilyAux_testCoeff (X (.inl j))
 
-private noncomputable def testY (j : Fin 6) : TestK := testCoeff (X (.inr j))
+noncomputable def MinimumTestFamilyAux_testY (j : Fin 6) : MinimumTestFamilyAux_TestK := MinimumTestFamilyAux_testCoeff (X (.inr j))
 
-private noncomputable def testScalar : E →+* TestK := testCoeff.comp C
+noncomputable def MinimumTestFamilyAux_testScalar : MinimumTestFamilyAux_E →+* MinimumTestFamilyAux_TestK := MinimumTestFamilyAux_testCoeff.comp C
 
-private theorem testCoeff_injective : Function.Injective testCoeff :=
+private theorem testCoeff_injective : Function.Injective MinimumTestFamilyAux_testCoeff :=
   IsFractionRing.injective _ _
 
-private theorem testScalar_injective : Function.Injective testScalar :=
+private theorem testScalar_injective : Function.Injective MinimumTestFamilyAux_testScalar :=
   testCoeff_injective.comp (C_injective _ _)
 
-private theorem testE_ne_zero (j : Fin 6) : testE j ≠ 0 :=
-  (map_ne_zero_iff testCoeff testCoeff_injective).mpr (X_ne_zero _)
+private theorem testE_ne_zero (j : Fin 6) : MinimumTestFamilyAux_testE j ≠ 0 :=
+  (map_ne_zero_iff MinimumTestFamilyAux_testCoeff testCoeff_injective).mpr (X_ne_zero _)
 
-private noncomputable def testShift (k : Fin 3) : TestK :=
-  testChartShift testScalar testE testY k
+noncomputable def MinimumTestFamilyAux_testShift (k : Fin 3) : MinimumTestFamilyAux_TestK :=
+  MinimumTestFamilyAux_testChartShift MinimumTestFamilyAux_testScalar MinimumTestFamilyAux_testE MinimumTestFamilyAux_testY k
 
 /-- Regard e and y as coefficients and take U as the independent triple.
 Substitute Z = U − ∑ bᵢ yᵢ/eᵢ. -/
 noncomputable def minimumTestToShifted :
-    MvPolynomial TestVariable E →+* MvPolynomial (Fin 3) MinimumTestCoefficients :=
-  testChartWith testScalar testE testY
+    MvPolynomial TestVariable MinimumTestFamilyAux_E →+* MvPolynomial (Fin 3) MinimumTestCoefficients :=
+  MinimumTestFamilyAux_testChartWith MinimumTestFamilyAux_testScalar MinimumTestFamilyAux_testE MinimumTestFamilyAux_testY
 
-private def testSplitVariables : TestVariable ≃ Fin 3 ⊕ (Fin 6 ⊕ Fin 6) :=
+def MinimumTestFamilyAux_testSplitVariables : TestVariable ≃ Fin 3 ⊕ (Fin 6 ⊕ Fin 6) :=
   (Equiv.sumAssoc _ _ _).symm.trans (Equiv.sumComm _ _)
 
 /-- The shifted substitution embeds the test polynomial ring. Its
 translation step has the inverse given by adding the same shift. -/
 theorem minimumTestToShifted_injective : Function.Injective minimumTestToShifted := by
-  let A := MvPolynomial (Fin 3) TestK
-  let shift : A →+* A := eval₂Hom C fun k => X k - C (testShift k)
-  let unshift : A →+* A := eval₂Hom C fun k => X k + C (testShift k)
-  have shiftC (a : TestK) : shift (C a) = C a := eval₂Hom_C _ _ _
-  have unshiftC (a : TestK) : unshift (C a) = C a := eval₂Hom_C _ _ _
-  have shiftX (k : Fin 3) : shift (X k) = X k - C (testShift k) := eval₂Hom_X' _ _ _
-  have unshiftX (k : Fin 3) : unshift (X k) = X k + C (testShift k) := eval₂Hom_X' _ _ _
+  let A := MvPolynomial (Fin 3) MinimumTestFamilyAux_TestK
+  let shift : A →+* A := eval₂Hom C fun k => X k - C (MinimumTestFamilyAux_testShift k)
+  let unshift : A →+* A := eval₂Hom C fun k => X k + C (MinimumTestFamilyAux_testShift k)
+  have shiftC (a : MinimumTestFamilyAux_TestK) : shift (C a) = C a := eval₂Hom_C _ _ _
+  have unshiftC (a : MinimumTestFamilyAux_TestK) : unshift (C a) = C a := eval₂Hom_C _ _ _
+  have shiftX (k : Fin 3) : shift (X k) = X k - C (MinimumTestFamilyAux_testShift k) := eval₂Hom_X' _ _ _
+  have unshiftX (k : Fin 3) : unshift (X k) = X k + C (MinimumTestFamilyAux_testShift k) := eval₂Hom_X' _ _ _
   have hinv : unshift.comp shift = RingHom.id A := by
     apply MvPolynomial.ringHom_ext
     · intro a
@@ -233,42 +237,42 @@ theorem minimumTestToShifted_injective : Function.Injective minimumTestToShifted
       rw [RingHom.comp_apply, shiftX, map_sub, unshiftX, unshiftC, RingHom.id_apply, add_sub_cancel_right]
   have hs : Function.Injective shift :=
     (show Function.LeftInverse unshift shift from DFunLike.congr_fun hinv).injective
-  let split := (sumRingEquiv E (Fin 3) (Fin 6 ⊕ Fin 6)).toRingHom.comp
-    (renameEquiv E testSplitVariables).toRingHom
-  let extend := map (σ := Fin 3) testCoeff
+  let split := (sumRingEquiv MinimumTestFamilyAux_E (Fin 3) (Fin 6 ⊕ Fin 6)).toRingHom.comp
+    (renameEquiv MinimumTestFamilyAux_E MinimumTestFamilyAux_testSplitVariables).toRingHom
+  let extend := map (σ := Fin 3) MinimumTestFamilyAux_testCoeff
   have he : minimumTestToShifted = shift.comp (extend.comp split) := by
     apply MvPolynomial.ringHom_ext
     · intro a
-      change minimumTestToShifted (C a) = shift (extend (sumRingEquiv E _ _ (rename testSplitVariables (C a))))
-      simp [minimumTestToShifted, testChartWith, shiftC, extend, sumRingEquiv_C, testScalar]
+      change minimumTestToShifted (C a) = shift (extend (sumRingEquiv MinimumTestFamilyAux_E _ _ (rename MinimumTestFamilyAux_testSplitVariables (C a))))
+      simp [minimumTestToShifted, MinimumTestFamilyAux_testChartWith, shiftC, extend, sumRingEquiv_C, MinimumTestFamilyAux_testScalar]
     · intro i
-      change minimumTestToShifted (X i) = shift (extend (sumRingEquiv E _ _ (rename testSplitVariables (X i))))
+      change minimumTestToShifted (X i) = shift (extend (sumRingEquiv MinimumTestFamilyAux_E _ _ (rename MinimumTestFamilyAux_testSplitVariables (X i))))
       rcases i with i | (i | i) <;>
-        simp [minimumTestToShifted, testChartWith, testShift, shiftC, shiftX, extend, testSplitVariables,
-          sumRingEquiv_X_inl, sumRingEquiv_X_inr, testE, testY]
+        simp [minimumTestToShifted, MinimumTestFamilyAux_testChartWith, MinimumTestFamilyAux_testShift, shiftC, shiftX, extend, MinimumTestFamilyAux_testSplitVariables,
+          sumRingEquiv_X_inl, sumRingEquiv_X_inr, MinimumTestFamilyAux_testE, MinimumTestFamilyAux_testY]
   rw [he]
-  exact hs.comp ((map_injective testCoeff testCoeff_injective).comp
-    ((sumRingEquiv E (Fin 3) (Fin 6 ⊕ Fin 6)).injective.comp (renameEquiv E testSplitVariables).injective))
+  exact hs.comp ((map_injective MinimumTestFamilyAux_testCoeff testCoeff_injective).comp
+    ((sumRingEquiv MinimumTestFamilyAux_E (Fin 3) (Fin 6 ⊕ Fin 6)).injective.comp (renameEquiv MinimumTestFamilyAux_E MinimumTestFamilyAux_testSplitVariables).injective))
 
-private noncomputable def testLValue : TestK := ∏ j : Fin 6, testE j
+noncomputable def MinimumTestFamilyAux_testLValue : MinimumTestFamilyAux_TestK := ∏ j : Fin 6, MinimumTestFamilyAux_testE j
 
-private theorem testLValue_ne_zero : testLValue ≠ 0 :=
+private theorem testLValue_ne_zero : MinimumTestFamilyAux_testLValue ≠ 0 :=
   Finset.prod_ne_zero_iff.mpr (fun j _ => testE_ne_zero j)
 
-variable {F : Type*} [Field F] (g : E →+* F) (e y : Fin 6 → F)
+variable {F : Type*} [Field F] (g : MinimumTestFamilyAux_E →+* F) (e y : Fin 6 → F)
 
 private theorem testChartWith_L :
-    testChartWith g e y (minimumTestL E) = C (∏ j, e j) := by
-  simp only [minimumTestL, map_prod, testChartWith, eval₂Hom_X']
+    MinimumTestFamilyAux_testChartWith g e y (minimumTestL MinimumTestFamilyAux_E) = C (∏ j, e j) := by
+  simp only [minimumTestL, map_prod, MinimumTestFamilyAux_testChartWith, eval₂Hom_X']
 
 private theorem testChartWith_VCoord (he : ∀ j, e j ≠ 0) (k : Fin 3) :
-    testChartWith g e y (minimumTestVCoord k) = C (∏ j, e j) * X k := by
-  simp only [minimumTestVCoord, map_add, map_mul, map_sum, map_prod]
+    MinimumTestFamilyAux_testChartWith g e y (MinimumTestFamilyAux_minimumTestVCoord k) = C (∏ j, e j) * X k := by
+  simp only [MinimumTestFamilyAux_minimumTestVCoord, map_add, map_mul, map_sum, map_prod]
   rw [testChartWith_L]
-  simp only [testChartWith, eval₂Hom_X', eval₂Hom_C, RingHom.comp_apply]
+  simp only [MinimumTestFamilyAux_testChartWith, eval₂Hom_X', eval₂Hom_C, RingHom.comp_apply]
   rw [← map_prod C]
   rw [mul_sub, sub_add, sub_eq_self]
-  rw [testChartShift, map_sum, Finset.mul_sum]
+  rw [MinimumTestFamilyAux_testChartShift, map_sum, Finset.mul_sum]
   apply sub_eq_zero.mpr
   apply Finset.sum_congr rfl
   intro j hj
@@ -292,14 +296,14 @@ private theorem test_scale_scale {R : Type*} [CommRing R] (Q : Quadruple R) (s t
   simp only [Quadruple.scale, mul_assoc]
 
 private theorem testChartWith_H (he : ∀ j, e j ≠ 0) :
-    minimumTestH.map (testChartWith g e y) =
+    minimumTestH.map (MinimumTestFamilyAux_testChartWith g e y) =
       (cubic ⟨X 0, X 1, X 2⟩).scale (C ((∏ j, e j)^2)) := by
   let L := ∏ j, e j
-  let q := testChartWith g e y
+  let q := MinimumTestFamilyAux_testChartWith g e y
   have h := congrArg (Quadruple.map q) minimumTestH_mul_L
   rw [test_scale_map, testChartWith_L, test_cubic_map] at h
   change (minimumTestH.map q).scale (C L) =
-      cubic ⟨q (minimumTestVCoord 0), q (minimumTestVCoord 1), q (minimumTestVCoord 2)⟩ at h
+      cubic ⟨q (MinimumTestFamilyAux_minimumTestVCoord 0), q (MinimumTestFamilyAux_minimumTestVCoord 1), q (MinimumTestFamilyAux_minimumTestVCoord 2)⟩ at h
   simp only [q, testChartWith_VCoord g e y he] at h
   rw [test_cubic_scale (C L) ⟨X 0, X 1, X 2⟩] at h
   have hne : (C L : MvPolynomial (Fin 3) F) ≠ 0 :=
@@ -328,86 +332,86 @@ theorem minimumSelectPair_scale {R : Type*} [CommRing R] (ω s : R) (r : Minimum
   apply Prod.ext <;> dsimp only <;> ring
 
 private theorem testChartWith_pair (he : ∀ j, e j ≠ 0) (r : Fin 11) :
-    let ω : MvPolynomial TestVariable E := C QuadraticAlgebra.omega
+    let ω : MvPolynomial TestVariable MinimumTestFamilyAux_E := C QuadraticAlgebra.omega
     let p := minimumSelectPair ω (minimumGcdRow r) minimumTestH
     let c := minimumCubicPair (g QuadraticAlgebra.omega) r
-    let q := testChartWith g e y
+    let q := MinimumTestFamilyAux_testChartWith g e y
     (q p.1, q p.2) = (C ((∏ j, e j)^2) * c.1, C ((∏ j, e j)^2) * c.2) := by
   dsimp only
-  have h := minimumSelectPair_map (testChartWith g e y)
-    (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
-  have hω : testChartWith g e y (C (QuadraticAlgebra.omega : E)) =
+  have h := minimumSelectPair_map (MinimumTestFamilyAux_testChartWith g e y)
+    (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH
+  have hω : MinimumTestFamilyAux_testChartWith g e y (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) =
       C (g QuadraticAlgebra.omega) := eval₂Hom_C _ _ _
   rw [hω, testChartWith_H g e y he, minimumSelectPair_scale] at h
   exact h
 
 private theorem minimumTestToShifted_pair (r : Fin 11) :
-    let p := minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
-    let c := minimumCubicPair (testScalar QuadraticAlgebra.omega) r
+    let p := minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH
+    let c := minimumCubicPair (MinimumTestFamilyAux_testScalar QuadraticAlgebra.omega) r
     (minimumTestToShifted p.1, minimumTestToShifted p.2) =
-      (C (testLValue^2)*c.1, C (testLValue^2)*c.2) :=
-  testChartWith_pair testScalar testE testY testE_ne_zero r
+      (C (MinimumTestFamilyAux_testLValue^2)*c.1, C (MinimumTestFamilyAux_testLValue^2)*c.2) :=
+  testChartWith_pair MinimumTestFamilyAux_testScalar MinimumTestFamilyAux_testE MinimumTestFamilyAux_testY testE_ne_zero r
 
 theorem minimum_test_selected_first_ne_zero (r : Fin 11) :
-    (minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH).1 ≠ 0 := by
+    (minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH).1 ≠ 0 := by
   intro hz
   have h := congrArg Prod.fst (minimumTestToShifted_pair r)
   dsimp only at h
   rw [hz, map_zero] at h
   exact (mul_ne_zero ((map_ne_zero_iff C (C_injective _ _)).mpr (pow_ne_zero _ testLValue_ne_zero))
-    (minimum_cubic_first_ne_zero testScalar testScalar_injective r)) h.symm
+    (minimum_cubic_first_ne_zero MinimumTestFamilyAux_testScalar testScalar_injective r)) h.symm
 
 /-- After passing to the e,y coefficient field and using U as the
 independent triple, the row gcd of H is the corresponding cubic row gcd. -/
 theorem minimum_test_shifted_common_divisors (r : Fin 11)
     (g : MvPolynomial (Fin 3) MinimumTestCoefficients) :
-    let p := minimumSelectPair (C (QuadraticAlgebra.omega : E))
+    let p := minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E))
       (minimumGcdRow r) minimumTestH
     (g ∣ minimumTestToShifted p.1 ∧ g ∣ minimumTestToShifted p.2) ↔
-      g ∣ minimumCubicFactor testScalar r := by
+      g ∣ minimumCubicFactor MinimumTestFamilyAux_testScalar r := by
   dsimp only
-  let ω : MvPolynomial TestVariable E := C QuadraticAlgebra.omega
+  let ω : MvPolynomial TestVariable MinimumTestFamilyAux_E := C QuadraticAlgebra.omega
   let p := minimumSelectPair ω (minimumGcdRow r) minimumTestH
-  let c := minimumCubicPair (testScalar QuadraticAlgebra.omega) r
+  let c := minimumCubicPair (MinimumTestFamilyAux_testScalar QuadraticAlgebra.omega) r
   have h := minimumTestToShifted_pair r
-  have hA : minimumTestToShifted p.1 = C (testLValue^2) * c.1 := congrArg Prod.fst h
-  have hB : minimumTestToShifted p.2 = C (testLValue^2) * c.2 := congrArg Prod.snd h
-  have hu : IsUnit (C (testLValue^2) : MvPolynomial (Fin 3) TestK) :=
+  have hA : minimumTestToShifted p.1 = C (MinimumTestFamilyAux_testLValue^2) * c.1 := congrArg Prod.fst h
+  have hB : minimumTestToShifted p.2 = C (MinimumTestFamilyAux_testLValue^2) * c.2 := congrArg Prod.snd h
+  have hu : IsUnit (C (MinimumTestFamilyAux_testLValue^2) : MvPolynomial (Fin 3) MinimumTestFamilyAux_TestK) :=
     (pow_ne_zero 2 testLValue_ne_zero).isUnit.map C
   change (g ∣ minimumTestToShifted p.1 ∧ g ∣ minimumTestToShifted p.2) ↔ _
   rw [hA, hB, hu.dvd_mul_left, hu.dvd_mul_left]
-  exact minimum_cubic_common_divisors testScalar testScalar_injective r g
+  exact minimum_cubic_common_divisors MinimumTestFamilyAux_testScalar testScalar_injective r g
 
 end ShiftedCoordinates
 
 section ExceptionalPencils
 
-private noncomputable def exceptionalPencilMap (i : Fin 6) (v : Triple E) :
-    MvPolynomial TestVariable E →+* Polynomial E :=
+noncomputable def MinimumTestFamilyAux_exceptionalPencilMap (i : Fin 6) (v : Triple MinimumTestFamilyAux_E) :
+    MvPolynomial TestVariable MinimumTestFamilyAux_E →+* Polynomial MinimumTestFamilyAux_E :=
   eval₂Hom Polynomial.C fun
     | .inl j => if j = i then Polynomial.X else 1
     | .inr (.inl j) => if j = i then 1 else 0
     | .inr (.inr k) => Polynomial.C (![v.a,v.b,v.c] k)
 
-private theorem exceptionalPencilMap_L (i : Fin 6) (v : Triple E) :
-    exceptionalPencilMap i v (minimumTestL E) = Polynomial.X := by
+private theorem exceptionalPencilMap_L (i : Fin 6) (v : Triple MinimumTestFamilyAux_E) :
+    MinimumTestFamilyAux_exceptionalPencilMap i v (minimumTestL MinimumTestFamilyAux_E) = Polynomial.X := by
   unfold minimumTestL
   rw [map_prod, ← Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
-  simp only [exceptionalPencilMap, eval₂Hom_X', if_true]
-  have he : (∏ j ∈ Finset.univ.erase i, (if j = i then Polynomial.X else 1 : Polynomial E)) = 1 :=
+  simp only [MinimumTestFamilyAux_exceptionalPencilMap, eval₂Hom_X', if_true]
+  have he : (∏ j ∈ Finset.univ.erase i, (if j = i then Polynomial.X else 1 : Polynomial MinimumTestFamilyAux_E)) = 1 :=
     Finset.prod_eq_one fun j hj => if_neg (Finset.ne_of_mem_erase hj)
   rw [he, one_mul]
 
-private theorem exceptionalPencilMap_VCoord (i : Fin 6) (v : Triple E) (k : Fin 3) :
-    exceptionalPencilMap i v (minimumTestVCoord k) =
-      Polynomial.C (integralBaseCoordinate i k) + Polynomial.X * Polynomial.C (![v.a,v.b,v.c] k) := by
-  simp only [minimumTestVCoord, map_add, map_mul, map_sum, map_prod]
+private theorem exceptionalPencilMap_VCoord (i : Fin 6) (v : Triple MinimumTestFamilyAux_E) (k : Fin 3) :
+    MinimumTestFamilyAux_exceptionalPencilMap i v (MinimumTestFamilyAux_minimumTestVCoord k) =
+      Polynomial.C (MinimumTestFamilyAux_integralBaseCoordinate i k) + Polynomial.X * Polynomial.C (![v.a,v.b,v.c] k) := by
+  simp only [MinimumTestFamilyAux_minimumTestVCoord, map_add, map_mul, map_sum, map_prod]
   rw [exceptionalPencilMap_L, add_comm]
-  simp only [exceptionalPencilMap, eval₂Hom_X', eval₂Hom_C]
+  simp only [MinimumTestFamilyAux_exceptionalPencilMap, eval₂Hom_X', eval₂Hom_C]
   congr 1
   rw [Finset.sum_eq_single i]
   · rw [if_pos rfl]
-    have he : (∏ j ∈ Finset.univ.erase i, (if j = i then Polynomial.X else 1 : Polynomial E)) = 1 :=
+    have he : (∏ j ∈ Finset.univ.erase i, (if j = i then Polynomial.X else 1 : Polynomial MinimumTestFamilyAux_E)) = 1 :=
       Finset.prod_eq_one fun j hj => if_neg (Finset.ne_of_mem_erase hj)
     simp [he]
   · intro j _ hj
@@ -416,20 +420,20 @@ private theorem exceptionalPencilMap_VCoord (i : Fin 6) (v : Triple E) (k : Fin 
 
 /-- On the axial specialization, multiplying each evaluated H-row by X
 recovers the corresponding original base-point pencil of cubics. -/
-private theorem exceptionalPencilMap_pair (r : Fin 11) (i : Fin 6) (v : Triple E) :
-    let q := minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
-    let f := exceptionalPencilMap i v
+private theorem exceptionalPencilMap_pair (r : Fin 11) (i : Fin 6) (v : Triple MinimumTestFamilyAux_E) :
+    let q := minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH
+    let f := MinimumTestFamilyAux_exceptionalPencilMap i v
     (Polynomial.X*f q.1, Polynomial.X*f q.2) = minimumBasePencil r (integralMinimumBasePoint i) v := by
   dsimp only
-  let f := exceptionalPencilMap i v
-  let ω : MvPolynomial TestVariable E := C QuadraticAlgebra.omega
-  have hfω : f ω = Polynomial.C (QuadraticAlgebra.omega : E) := eval₂Hom_C _ _ _
+  let f := MinimumTestFamilyAux_exceptionalPencilMap i v
+  let ω : MvPolynomial TestVariable MinimumTestFamilyAux_E := C QuadraticAlgebra.omega
+  have hfω : f ω = Polynomial.C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E) := eval₂Hom_C _ _ _
   have h := congrArg (Quadruple.map f) minimumTestH_mul_L
   rw [test_scale_map f, exceptionalPencilMap_L, test_cubic_map f] at h
   change (minimumTestH.map f).scale Polynomial.X =
-    cubic ⟨f (minimumTestVCoord 0), f (minimumTestVCoord 1), f (minimumTestVCoord 2)⟩ at h
+    cubic ⟨f (MinimumTestFamilyAux_minimumTestVCoord 0), f (MinimumTestFamilyAux_minimumTestVCoord 1), f (MinimumTestFamilyAux_minimumTestVCoord 2)⟩ at h
   simp only [f, exceptionalPencilMap_VCoord] at h
-  have hp := congrArg (minimumSelectPair (Polynomial.C (QuadraticAlgebra.omega : E))
+  have hp := congrArg (minimumSelectPair (Polynomial.C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E))
     (minimumGcdRow r)) h
   rw [minimumSelectPair_scale] at hp
   have he := minimumSelectPair_map f ω (minimumGcdRow r) minimumTestH
@@ -440,15 +444,15 @@ private theorem exceptionalPencilMap_pair (r : Fin 11) (i : Fin 6) (v : Triple E
 /-- In the original test polynomial ring the variable eᵢ has common
 multiplicity at most one at the designated double point and zero elsewhere. -/
 theorem minimum_test_exceptional_upper (r : Fin 11) (i : Fin 6) :
-    let q := minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
+    let q := minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH
     let n := if (minimumGcdRow r).doublePoint = some i then 2 else 1
     ¬ ((X (.inl i))^n ∣ q.1 ∧ (X (.inl i))^n ∣ q.2) := by
   dsimp only
   let n := if (minimumGcdRow r).doublePoint = some i then 2 else 1
   obtain ⟨v, hv⟩ := minimum_base_pencil_nonzero_coefficient r i
   intro ⟨ha,hb⟩
-  let f := exceptionalPencilMap i v
-  have hfx : f (X (.inl i)) = Polynomial.X := by simp [f, exceptionalPencilMap, eval₂Hom_X']
+  let f := MinimumTestFamilyAux_exceptionalPencilMap i v
+  have hfx : f (X (.inl i)) = Polynomial.X := by simp [f, MinimumTestFamilyAux_exceptionalPencilMap, eval₂Hom_X']
   have hpair := exceptionalPencilMap_pair r i v
   have h₁ := map_dvd f ha
   have h₂ := map_dvd f hb
@@ -470,9 +474,9 @@ end ExceptionalPencils
 both row polynomials after clearing L. -/
 theorem minimum_test_exceptional_lower (r : Fin 11) (i : Fin 6)
     (hi : (minimumGcdRow r).doublePoint = some i) :
-    let q := minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
+    let q := minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH
     X (.inl i) ∣ q.1 ∧ X (.inl i) ∣ q.2 := by
-  let A := MvPolynomial TestVariable E
+  let A := MvPolynomial TestVariable MinimumTestFamilyAux_E
   let e : A := X (.inl i)
   let m : A := ∏ l ∈ Finset.univ.erase i, X (.inl l)
   let s : A := m * X (.inr (.inl i))
@@ -491,26 +495,26 @@ theorem minimum_test_exceptional_lower (r : Fin 11) (i : Fin 6)
   have hp : Prime e := X_prime
   have h₂unit : ¬ e ∣ (2 : A) := by
     intro h
-    have hd := map_dvd (eval (fun _ : TestVariable => (0 : E))) h
-    have hd' : (0 : E) ∣ 2 := by simpa only [e, eval_X, map_ofNat] using hd
-    exact (show (2 : E) ≠ 0 by decide) (zero_dvd_iff.mp hd')
+    have hd := map_dvd (eval (fun _ : TestVariable => (0 : MinimumTestFamilyAux_E))) h
+    have hd' : (0 : MinimumTestFamilyAux_E) ∣ 2 := by simpa only [e, eval_X, map_ofNat] using hd
+    exact (show (2 : MinimumTestFamilyAux_E) ≠ 0 by decide) (zero_dvd_iff.mp hd')
   have hc : IsRelPrime (e^2) (2 : A) := (hp.irreducible.isRelPrime_iff_not_dvd.mpr h₂unit).pow_left
-  have hg := minimum_row_double_dvd (C : E →+* A) r i hi ⟨w₁,w₂,w₃⟩ s e hc
+  have hg := minimum_row_double_dvd (C : MinimumTestFamilyAux_E →+* A) r i hi ⟨w₁,w₂,w₃⟩ s e hc
   have hv : minimumTestV = ⟨s*C b.a+e*w₁, s*C b.b+e*w₂, s*C b.c+e*w₃⟩ := by
     rw [← h₁, ← h₂, ← h₃]
-  change e^2 ∣ (minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r)
+  change e^2 ∣ (minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r)
       (cubic ⟨s*C b.a+e*w₁, s*C b.b+e*w₂, s*C b.c+e*w₃⟩)).1 ∧
-    e^2 ∣ (minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r)
+    e^2 ∣ (minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r)
       (cubic ⟨s*C b.a+e*w₁, s*C b.b+e*w₂, s*C b.c+e*w₃⟩)).2 at hg
   rw [← hv, ← minimumTestH_mul_L, minimumSelectPair_scale] at hg
-  have hL : minimumTestL E = e*m := by
+  have hL : minimumTestL MinimumTestFamilyAux_E = e*m := by
     change (∏ l : Fin 6, (X (.inl l) : A)) = _
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
   have hem : ¬ e ∣ m := by
     intro h
     obtain ⟨j, hj, hjd⟩ := (hp.dvd_finsetProd_iff (fun j : Fin 6 => X (.inl j))).mp h
     exact Finset.ne_of_mem_erase hj (Sum.inl.inj (X_dvd_X.mp hjd)).symm
-  have lower {q : A} (hq : e^2 ∣ minimumTestL E*q) : e ∣ q := by
+  have lower {q : A} (hq : e^2 ∣ minimumTestL MinimumTestFamilyAux_E*q) : e ∣ q := by
     rw [hL, pow_two, mul_assoc, mul_dvd_mul_iff_left hp.ne_zero] at hq
     exact (hp.dvd_mul.mp hq).resolve_left hem
   exact ⟨lower hg.1, lower hg.2⟩
@@ -518,7 +522,7 @@ theorem minimum_test_exceptional_lower (r : Fin 11) (i : Fin 6)
 /-- All six exceptional variables have the common multiplicities in the
 last column of §2, after the common denominator has been removed. -/
 theorem minimum_test_exceptional_exact (r : Fin 11) (i : Fin 6) :
-    let q := minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
+    let q := minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH
     ((X (.inl i) ∣ q.1 ∧ X (.inl i) ∣ q.2) ↔ (minimumGcdRow r).doublePoint = some i) ∧
       ¬ ((X (.inl i))^2 ∣ q.1 ∧ (X (.inl i))^2 ∣ q.2) := by
   dsimp only
@@ -530,19 +534,19 @@ theorem minimum_test_exceptional_exact (r : Fin 11) (i : Fin 6) :
   · by_cases hi : (minimumGcdRow r).doublePoint = some i
     · simpa only [hi, if_true] using h
     · intro ⟨ha,hb⟩
-      have hbase : (X (.inl i) : MvPolynomial TestVariable E) ∣ (X (.inl i))^2 :=
+      have hbase : (X (.inl i) : MvPolynomial TestVariable MinimumTestFamilyAux_E) ∣ (X (.inl i))^2 :=
         dvd_pow_self _ (by decide)
       exact h (by simpa only [hi, if_false, pow_one] using
         (And.intro (hbase.trans ha) (hbase.trans hb)))
 
 section CoefficientField
 
-variable {K : Type*} [Field K] (f : E →+* K)
+variable {K : Type*} [Field K] (f : MinimumTestFamilyAux_E →+* K)
 
 private theorem field_eisenstein (p : Eisenstein ℤ) :
-    f (⟨p.re,p.im⟩ : E) = eisensteinValue (f QuadraticAlgebra.omega) p := by
+    f (⟨p.re,p.im⟩ : MinimumTestFamilyAux_E) = eisensteinValue (f QuadraticAlgebra.omega) p := by
   rw [QuadraticAlgebra.mk_eq_add_smul_omega, Algebra.smul_def]
-  change f ((p.re : E) + (p.im : E) * QuadraticAlgebra.omega) = _
+  change f ((p.re : MinimumTestFamilyAux_E) + (p.im : MinimumTestFamilyAux_E) * QuadraticAlgebra.omega) = _
   simp [eisensteinValue]
 
 private theorem field_eisenstein_injective (hf : Function.Injective f) :
@@ -554,7 +558,7 @@ private theorem field_eisenstein_injective (hf : Function.Injective f) :
   simpa only [QuadraticAlgebra.mk.injEq, Eisenstein.mk.injEq] using hf h
 
 private theorem field_omega_relation : (f QuadraticAlgebra.omega)^2 + f QuadraticAlgebra.omega + 1 = 0 := by
-  have h : (QuadraticAlgebra.omega : E)^2 + QuadraticAlgebra.omega + 1 = 0 := by decide
+  have h : (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)^2 + QuadraticAlgebra.omega + 1 = 0 := by decide
   simpa only [map_pow, map_add, map_one, map_zero] using congrArg f h
 
 private theorem basePointIntegral_eq (i : Fin 6) :
@@ -563,7 +567,7 @@ private theorem basePointIntegral_eq (i : Fin 6) :
   simp only [field_eisenstein]
 
 private theorem baseCoordinateIntegral_eq (i : Fin 6) (k : Fin 3) :
-    f (integralBaseCoordinate i k) = basePointCoordinate (f QuadraticAlgebra.omega) i k := by
+    f (MinimumTestFamilyAux_integralBaseCoordinate i k) = basePointCoordinate (f QuadraticAlgebra.omega) i k := by
   have h := basePointIntegral_eq f i
   fin_cases k
   · exact congrArg Triple.a h
@@ -579,12 +583,12 @@ noncomputable def minimumTestRow (r : Fin 11) :
     MvPolynomial TestVariable K × MvPolynomial TestVariable K :=
   minimumSelectPair (C (f QuadraticAlgebra.omega)) (minimumGcdRow r) (minimumTestHOver f)
 
-private theorem minimumTestL_map : map f (minimumTestL E) = minimumTestL K := by
+private theorem minimumTestL_map : map f (minimumTestL MinimumTestFamilyAux_E) = minimumTestL K := by
   simp [minimumTestL, map_prod]
 
 private theorem minimumTestVCoord_map (k : Fin 3) :
-    map f (minimumTestVCoord k) = minimumShiftedNumerator (f QuadraticAlgebra.omega) k := by
-  simp only [minimumTestVCoord, minimumShiftedNumerator, map_add, map_mul,
+    map f (MinimumTestFamilyAux_minimumTestVCoord k) = minimumShiftedNumerator (f QuadraticAlgebra.omega) k := by
+  simp only [MinimumTestFamilyAux_minimumTestVCoord, minimumShiftedNumerator, map_add, map_mul,
     minimumTestL, map_X, map_sum, map_prod, map_C, baseCoordinateIntegral_eq]
   apply congrArg₂ (· + ·) rfl
   apply Finset.sum_congr rfl
@@ -593,7 +597,7 @@ private theorem minimumTestVCoord_map (k : Fin 3) :
 
 private theorem minimumTestHOver_mul_L :
     (minimumTestHOver f).scale (minimumTestL K) = cubic (mapTriple (map f) minimumTestV) := by
-  have h := congrArg (Quadruple.map (map f : MvPolynomial TestVariable E →+* MvPolynomial TestVariable K))
+  have h := congrArg (Quadruple.map (map f : MvPolynomial TestVariable MinimumTestFamilyAux_E →+* MvPolynomial TestVariable K))
     minimumTestH_mul_L
   rw [test_scale_map, minimumTestL_map, test_cubic_map] at h
   exact h
@@ -703,10 +707,10 @@ theorem minimum_test_line_dvd (hf : Function.Injective f) (r : Fin 11) (i j : Fi
   let v := mapTriple (map f) minimumTestV
   let d := minimumLinePolynomial (f QuadraticAlgebra.omega) i j
   have htwo : (2 : K) ≠ 0 := by
-    simpa only [map_ofNat, map_zero] using hf.ne (show (2 : E) ≠ 0 by decide)
+    simpa only [map_ofNat, map_zero] using hf.ne (show (2 : MinimumTestFamilyAux_E) ≠ 0 by decide)
   have h2 : IsUnit (2 : A) := by
     simpa only [map_ofNat] using htwo.isUnit.map (C : K →+* A)
-  have htd : IsUnit ((C.comp f : E →+* A)
+  have htd : IsUnit ((C.comp f : MinimumTestFamilyAux_E →+* A)
       (lineDet (integralMinimumBasePoint i) (integralMinimumBasePoint j) pencilDirection)) := by
     exact ((map_ne_zero_iff f hf).mpr (minimum_lines_transverse r i j hij)).isUnit.map
       (C : K →+* A)
@@ -714,7 +718,7 @@ theorem minimum_test_line_dvd (hf : Function.Injective f) (r : Fin 11) (i j : Fi
   have hdet := lineDet_testV_eq f i j (minimum_line_endpoints_distinct r i j hij)
   dsimp only [v] at hd
   rw [hdet] at hd
-  have hrow : minimumRowPair ((C.comp f : E →+* A) QuadraticAlgebra.omega) (minimumGcdRow r) v =
+  have hrow : minimumRowPair ((C.comp f : MinimumTestFamilyAux_E →+* A) QuadraticAlgebra.omega) (minimumGcdRow r) v =
       (minimumTestL K * (minimumTestRow f r).1, minimumTestL K * (minimumTestRow f r).2) := by
     change minimumSelectPair (C (f QuadraticAlgebra.omega)) (minimumGcdRow r) (cubic v) = _
     rw [← minimumTestHOver_mul_L, minimumSelectPair_scale]
@@ -730,43 +734,43 @@ theorem minimum_test_line_dvd (hf : Function.Injective f) (r : Fin 11) (i j : Fi
     hrel.dvd_of_dvd_mul_left ((dvd_mul_left d _).trans hd.2)⟩
 
 private theorem minimumTestRow_map (r : Fin 11) :
-    let p := minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
+    let p := minimumSelectPair (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH
     (map f p.1, map f p.2) = minimumTestRow f r := by
-  have h := minimumSelectPair_map (map f : MvPolynomial TestVariable E →+* MvPolynomial TestVariable K)
-    (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
+  have h := minimumSelectPair_map (map f : MvPolynomial TestVariable MinimumTestFamilyAux_E →+* MvPolynomial TestVariable K)
+    (C (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)) (minimumGcdRow r) minimumTestH
   simpa only [map_C, minimumTestRow, minimumTestHOver] using h
 
-private noncomputable def exceptionalPencilOver (i : Fin 6) (v : Triple E) :
+noncomputable def MinimumTestFamilyAux_exceptionalPencilOver (i : Fin 6) (v : Triple MinimumTestFamilyAux_E) :
     MvPolynomial TestVariable K →+* Polynomial K :=
   eval₂Hom Polynomial.C fun
     | .inl j => if j = i then Polynomial.X else 1
     | .inr (.inl j) => if j = i then 1 else 0
     | .inr (.inr k) => Polynomial.C (f (![v.a,v.b,v.c] k))
 
-private theorem exceptionalPencilOver_map (i : Fin 6) (v : Triple E) :
-    (exceptionalPencilOver f i v).comp (map f) =
-      (Polynomial.mapRingHom f).comp (exceptionalPencilMap i v) := by
+private theorem exceptionalPencilOver_map (i : Fin 6) (v : Triple MinimumTestFamilyAux_E) :
+    (MinimumTestFamilyAux_exceptionalPencilOver f i v).comp (map f) =
+      (Polynomial.mapRingHom f).comp (MinimumTestFamilyAux_exceptionalPencilMap i v) := by
   apply MvPolynomial.ringHom_ext
   · intro a
-    simp [exceptionalPencilOver, exceptionalPencilMap, eval₂Hom_C]
+    simp [MinimumTestFamilyAux_exceptionalPencilOver, MinimumTestFamilyAux_exceptionalPencilMap, eval₂Hom_C]
   · intro k
     rcases k with k | (k | k)
-    · by_cases hk : k = i <;> simp [exceptionalPencilOver, exceptionalPencilMap, eval₂Hom_X', hk]
-    · by_cases hk : k = i <;> simp [exceptionalPencilOver, exceptionalPencilMap, eval₂Hom_X', hk]
-    · simp [exceptionalPencilOver, exceptionalPencilMap, eval₂Hom_X']
+    · by_cases hk : k = i <;> simp [MinimumTestFamilyAux_exceptionalPencilOver, MinimumTestFamilyAux_exceptionalPencilMap, eval₂Hom_X', hk]
+    · by_cases hk : k = i <;> simp [MinimumTestFamilyAux_exceptionalPencilOver, MinimumTestFamilyAux_exceptionalPencilMap, eval₂Hom_X', hk]
+    · simp [MinimumTestFamilyAux_exceptionalPencilOver, MinimumTestFamilyAux_exceptionalPencilMap, eval₂Hom_X']
 
-private theorem exceptionalPencilOver_pair (r : Fin 11) (i : Fin 6) (v : Triple E) :
+private theorem exceptionalPencilOver_pair (r : Fin 11) (i : Fin 6) (v : Triple MinimumTestFamilyAux_E) :
     let q := minimumTestRow f r
-    let h := exceptionalPencilOver f i v
+    let h := MinimumTestFamilyAux_exceptionalPencilOver f i v
     let p := minimumBasePencil r (integralMinimumBasePoint i) v
     (Polynomial.X*h q.1, Polynomial.X*h q.2) = (p.1.map f, p.2.map f) := by
   dsimp only
   rw [← minimumTestRow_map f r]
-  have h (q : MvPolynomial TestVariable E) :
-      exceptionalPencilOver f i v (map f q) = (exceptionalPencilMap i v q).map f :=
+  have h (q : MvPolynomial TestVariable MinimumTestFamilyAux_E) :
+      MinimumTestFamilyAux_exceptionalPencilOver f i v (map f q) = (MinimumTestFamilyAux_exceptionalPencilMap i v q).map f :=
     DFunLike.congr_fun (exceptionalPencilOver_map f i v) q
   simp only [h, ← Polynomial.map_X f, ← Polynomial.map_mul]
-  exact congrArg (fun q : Polynomial E × Polynomial E => (q.1.map f, q.2.map f))
+  exact congrArg (fun q : Polynomial MinimumTestFamilyAux_E × Polynomial MinimumTestFamilyAux_E => (q.1.map f, q.2.map f))
     (exceptionalPencilMap_pair r i v)
 
 /-- The exceptional multiplicities also hold after extension of
@@ -779,9 +783,9 @@ theorem minimum_test_exceptional_exact_over (hf : Function.Injective f) (r : Fin
   let n := if (minimumGcdRow r).doublePoint = some i then 2 else 1
   have upper : ¬ ((X (.inl i))^n ∣ q.1 ∧ (X (.inl i))^n ∣ q.2) := by
     obtain ⟨v,hv⟩ := minimum_base_pencil_nonzero_coefficient r i
-    let h := exceptionalPencilOver f i v
+    let h := MinimumTestFamilyAux_exceptionalPencilOver f i v
     let p := minimumBasePencil r (integralMinimumBasePoint i) v
-    have he : h (X (.inl i)) = Polynomial.X := by simp [h, exceptionalPencilOver, eval₂Hom_X']
+    have he : h (X (.inl i)) = Polynomial.X := by simp [h, MinimumTestFamilyAux_exceptionalPencilOver, eval₂Hom_X']
     rintro ⟨ha,hb⟩
     have ha' := map_dvd h ha
     have hb' := map_dvd h hb
@@ -813,15 +817,15 @@ theorem minimum_test_exceptional_exact_over (hf : Function.Injective f) (r : Fin
       exact upper (by simpa only [n, hi, if_false, pow_one] using
         (And.intro (hbase.trans ha) (hbase.trans hb)))
 
-private abbrev TestParameterRing (K : Type*) [CommRing K] :=
+abbrev MinimumTestFamilyAux_TestParameterRing (K : Type*) [CommRing K] :=
   MvPolynomial (Fin 6 ⊕ Fin 6) K
 
-private noncomputable def testSplit (K : Type*) [CommRing K] :
-    MvPolynomial TestVariable K ≃+* MvPolynomial (Fin 3) (TestParameterRing K) :=
-  (renameEquiv K testSplitVariables).toRingEquiv.trans
+noncomputable def MinimumTestFamilyAux_testSplit (K : Type*) [CommRing K] :
+    MvPolynomial TestVariable K ≃+* MvPolynomial (Fin 3) (MinimumTestFamilyAux_TestParameterRing K) :=
+  (renameEquiv K MinimumTestFamilyAux_testSplitVariables).toRingEquiv.trans
     (sumRingEquiv K (Fin 3) (Fin 6 ⊕ Fin 6))
 
-private noncomputable def fieldChart {F : Type*} [Field F] (j : TestParameterRing K →+* F) :
+noncomputable def MinimumTestFamilyAux_fieldChart {F : Type*} [Field F] (j : MinimumTestFamilyAux_TestParameterRing K →+* F) :
     MvPolynomial TestVariable K →+* MvPolynomial (Fin 3) F :=
   let c := j.comp C
   let e := fun n => j (X (.inl n))
@@ -829,49 +833,49 @@ private noncomputable def fieldChart {F : Type*} [Field F] (j : TestParameterRin
   eval₂Hom (C.comp c) fun
     | .inl n => C (e n)
     | .inr (.inl n) => C (y n)
-    | .inr (.inr k) => X k - C (testChartShift (c.comp f) e y k)
+    | .inr (.inr k) => X k - C (MinimumTestFamilyAux_testChartShift (c.comp f) e y k)
 
-private theorem fieldChart_map {F : Type*} [Field F] (j : TestParameterRing K →+* F)
-    (p : MvPolynomial TestVariable E) :
-    fieldChart f j (map f p) =
-      testChartWith ((j.comp C).comp f) (fun n => j (X (.inl n))) (fun n => j (X (.inr n))) p := by
-  unfold fieldChart
+private theorem fieldChart_map {F : Type*} [Field F] (j : MinimumTestFamilyAux_TestParameterRing K →+* F)
+    (p : MvPolynomial TestVariable MinimumTestFamilyAux_E) :
+    MinimumTestFamilyAux_fieldChart f j (map f p) =
+      MinimumTestFamilyAux_testChartWith ((j.comp C).comp f) (fun n => j (X (.inl n))) (fun n => j (X (.inr n))) p := by
+  unfold MinimumTestFamilyAux_fieldChart
   rw [eval₂Hom_map_hom]
   rfl
 
-private theorem fieldChart_row {F : Type*} [Field F] (j : TestParameterRing K →+* F)
+private theorem fieldChart_row {F : Type*} [Field F] (j : MinimumTestFamilyAux_TestParameterRing K →+* F)
     (he : ∀ n : Fin 6, j (X (.inl n)) ≠ 0) (r : Fin 11) :
     let c := minimumCubicPair (((j.comp C).comp f) QuadraticAlgebra.omega) r
     let L := ∏ n : Fin 6, j (X (.inl n))
-    (fieldChart f j (minimumTestRow f r).1, fieldChart f j (minimumTestRow f r).2) =
+    (MinimumTestFamilyAux_fieldChart f j (minimumTestRow f r).1, MinimumTestFamilyAux_fieldChart f j (minimumTestRow f r).2) =
       (C (L^2)*c.1, C (L^2)*c.2) := by
   rw [← minimumTestRow_map f r]
   dsimp only
   rw [fieldChart_map, fieldChart_map]
   exact testChartWith_pair _ _ _ he r
 
-private theorem fieldChart_split {F : Type*} [Field F] (j : TestParameterRing K →+* F) :
+private theorem fieldChart_split {F : Type*} [Field F] (j : MinimumTestFamilyAux_TestParameterRing K →+* F) :
     let shift : MvPolynomial (Fin 3) F →+* MvPolynomial (Fin 3) F :=
-      eval₂Hom C fun k => X k - C (testChartShift ((j.comp C).comp f)
+      eval₂Hom C fun k => X k - C (MinimumTestFamilyAux_testChartShift ((j.comp C).comp f)
         (fun n => j (X (.inl n))) (fun n => j (X (.inr n))) k)
-    fieldChart f j = shift.comp ((map j).comp (testSplit K).toRingHom) := by
+    MinimumTestFamilyAux_fieldChart f j = shift.comp ((map j).comp (MinimumTestFamilyAux_testSplit K).toRingHom) := by
   dsimp only
   apply MvPolynomial.ringHom_ext
   · intro a
-    change fieldChart f j (C a) =
-      eval₂Hom C _ (map j (sumRingEquiv K _ _ (rename testSplitVariables (C a))))
-    simp [fieldChart, eval₂Hom_C, sumRingEquiv_C]
+    change MinimumTestFamilyAux_fieldChart f j (C a) =
+      eval₂Hom C _ (map j (sumRingEquiv K _ _ (rename MinimumTestFamilyAux_testSplitVariables (C a))))
+    simp [MinimumTestFamilyAux_fieldChart, eval₂Hom_C, sumRingEquiv_C]
   · intro i
-    change fieldChart f j (X i) =
-      eval₂Hom C _ (map j (sumRingEquiv K _ _ (rename testSplitVariables (X i))))
+    change MinimumTestFamilyAux_fieldChart f j (X i) =
+      eval₂Hom C _ (map j (sumRingEquiv K _ _ (rename MinimumTestFamilyAux_testSplitVariables (X i))))
     rcases i with i | (i | i) <;>
-      simp [fieldChart, testSplitVariables, sumRingEquiv_X_inl, sumRingEquiv_X_inr, eval₂Hom_X']
+      simp [MinimumTestFamilyAux_fieldChart, MinimumTestFamilyAux_testSplitVariables, sumRingEquiv_X_inl, sumRingEquiv_X_inr, eval₂Hom_X']
 
-private theorem fieldChart_constant {F : Type*} [Field F] (j : TestParameterRing K →+* F)
+private theorem fieldChart_constant {F : Type*} [Field F] (j : MinimumTestFamilyAux_TestParameterRing K →+* F)
     (hj : Function.Injective j) (p : MvPolynomial TestVariable K) (a : F)
-    (h : fieldChart f j p = C a) :
-    testSplit K p = C ((testSplit K p).constantCoeff) := by
-  let s := testChartShift ((j.comp C).comp f) (fun n => j (X (.inl n))) (fun n => j (X (.inr n)))
+    (h : MinimumTestFamilyAux_fieldChart f j p = C a) :
+    MinimumTestFamilyAux_testSplit K p = C ((MinimumTestFamilyAux_testSplit K p).constantCoeff) := by
+  let s := MinimumTestFamilyAux_testChartShift ((j.comp C).comp f) (fun n => j (X (.inl n))) (fun n => j (X (.inr n)))
   let shift : MvPolynomial (Fin 3) F →+* MvPolynomial (Fin 3) F := eval₂Hom C (fun k => X k-C (s k))
   let unshift : MvPolynomial (Fin 3) F →+* MvPolynomial (Fin 3) F := eval₂Hom C (fun k => X k+C (s k))
   have hinv : unshift.comp shift = RingHom.id _ := by
@@ -881,25 +885,25 @@ private theorem fieldChart_constant {F : Type*} [Field F] (j : TestParameterRing
     · intro k
       simp only [RingHom.comp_apply, RingHom.id_apply, shift, unshift, eval₂Hom_X', map_sub, eval₂Hom_C,
         add_sub_cancel_right]
-  have hshift : shift (map j (testSplit K p)) = C a := by
+  have hshift : shift (map j (MinimumTestFamilyAux_testSplit K p)) = C a := by
     rw [fieldChart_split f j] at h
     exact h
-  have hm : map j (testSplit K p) = C a := by
-    have h1 := DFunLike.congr_fun hinv (map j (testSplit K p))
+  have hm : map j (MinimumTestFamilyAux_testSplit K p) = C a := by
+    have h1 := DFunLike.congr_fun hinv (map j (MinimumTestFamilyAux_testSplit K p))
     rw [RingHom.comp_apply, hshift] at h1
     simpa only [RingHom.id_apply, unshift, eval₂Hom_C] using h1.symm
-  have ha : j ((testSplit K p).constantCoeff) = a := by
+  have ha : j ((MinimumTestFamilyAux_testSplit K p).constantCoeff) = a := by
     simpa only [constantCoeff_map, constantCoeff_C] using congrArg constantCoeff hm
   apply map_injective j hj
   rw [hm, map_C, ha]
 
-private theorem fieldChart_line {F : Type*} [Field F] (emb : TestParameterRing K →+* F)
+private theorem fieldChart_line {F : Type*} [Field F] (emb : MinimumTestFamilyAux_TestParameterRing K →+* F)
     (he : ∀ n : Fin 6, emb (X (.inl n)) ≠ 0) (r : Fin 11) (i j : Fin 6)
     (hline : (minimumGcdRow r).linePair = some (i,j)) :
-    fieldChart f emb (minimumLinePolynomial (f QuadraticAlgebra.omega) i j) =
+    MinimumTestFamilyAux_fieldChart f emb (minimumLinePolynomial (f QuadraticAlgebra.omega) i j) =
       C (∏ n ∈ (Finset.univ.erase i).erase j, emb (X (.inl n))) *
         minimumCubicFactor ((emb.comp C).comp f) r := by
-  let q := fieldChart f emb
+  let q := MinimumTestFamilyAux_fieldChart f emb
   let e (n : Fin 6) := emb (X (.inl n))
   let y (n : Fin 6) := emb (X (.inr n))
   let g := (emb.comp C).comp f
@@ -911,18 +915,18 @@ private theorem fieldChart_line {F : Type*} [Field F] (emb : TestParameterRing K
     rw [← Finset.mul_prod_erase (Finset.univ.erase i) e (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩)]
     ring
   have hq (n : Fin 6) : q (X (.inl n)) = C (e n) := by
-    simp only [q, fieldChart, eval₂Hom_X', e]
-  have hbase (b : Triple E) : mapTriple q (mapTriple (C.comp f) b) = mapTriple (C.comp g) b := by
-    simp only [mapTriple, q, fieldChart, RingHom.comp_apply, eval₂Hom_C, g]
-  have hV (k : Fin 3) : q (map f (minimumTestVCoord k)) = C L * X k := by
+    simp only [q, MinimumTestFamilyAux_fieldChart, eval₂Hom_X', e]
+  have hbase (b : Triple MinimumTestFamilyAux_E) : mapTriple q (mapTriple (C.comp f) b) = mapTriple (C.comp g) b := by
+    simp only [mapTriple, q, MinimumTestFamilyAux_fieldChart, RingHom.comp_apply, eval₂Hom_C, g]
+  have hV (k : Fin 3) : q (map f (MinimumTestFamilyAux_minimumTestVCoord k)) = C L * X k := by
     rw [fieldChart_map]
     exact testChartWith_VCoord g e y he k
   have h := congrArg q (lineDet_testV_eq f i j hij)
   rw [lineDet_map, hbase, hbase, map_mul, map_mul, hq, hq] at h
   have hv : mapTriple q (mapTriple (map f) minimumTestV) = ⟨C L*X 0, C L*X 1, C L*X 2⟩ := by
     rw [show mapTriple q (mapTriple (map f) minimumTestV) =
-      ⟨q (map f (minimumTestVCoord 0)), q (map f (minimumTestVCoord 1)),
-        q (map f (minimumTestVCoord 2))⟩ from rfl, hV, hV, hV]
+      ⟨q (map f (MinimumTestFamilyAux_minimumTestVCoord 0)), q (map f (MinimumTestFamilyAux_minimumTestVCoord 1)),
+        q (map f (MinimumTestFamilyAux_minimumTestVCoord 2))⟩ from rfl, hV, hV, hV]
   rw [hv] at h
   have hdet : lineDet (mapTriple (C.comp g) (integralMinimumBasePoint i))
       (mapTriple (C.comp g) (integralMinimumBasePoint j))
@@ -937,42 +941,42 @@ private theorem fieldChart_line {F : Type*} [Field F] (emb : TestParameterRing K
   exact (mul_left_cancel₀ hne h).symm
 
 private theorem unsplit_C_e (i : Fin 6) :
-    (testSplit K).symm (C (X (.inl i))) = X (.inl i) := by
-  apply (testSplit K).injective
+    (MinimumTestFamilyAux_testSplit K).symm (C (X (.inl i))) = X (.inl i) := by
+  apply (MinimumTestFamilyAux_testSplit K).injective
   rw [RingEquiv.apply_symm_apply]
-  change C (X (.inl i)) = sumRingEquiv K _ _ (rename testSplitVariables (X (.inl i)))
-  simp [testSplitVariables, sumRingEquiv_X_inr]
+  change C (X (.inl i)) = sumRingEquiv K _ _ (rename MinimumTestFamilyAux_testSplitVariables (X (.inl i)))
+  simp [MinimumTestFamilyAux_testSplitVariables, sumRingEquiv_X_inr]
 
 /-- A prime of the e,y coefficient ring which divides a test row must
 divide one of the six e variables. Reduce at the prime and apply the
 shifted chart over the fraction field of that quotient. -/
 private theorem base_prime_divides_e (hf : Function.Injective f) (r : Fin 11)
-    (p : TestParameterRing K) (hp : Prime p)
-    (h : (testSplit K).symm (C p) ∣ (minimumTestRow f r).1) :
+    (p : MinimumTestFamilyAux_TestParameterRing K) (hp : Prime p)
+    (h : (MinimumTestFamilyAux_testSplit K).symm (C p) ∣ (minimumTestRow f r).1) :
     ∃ i : Fin 6, X (.inl i) ∣ p := by
   classical
   by_contra hn
-  let I : Ideal (TestParameterRing K) := Ideal.span {p}
+  let I : Ideal (MinimumTestFamilyAux_TestParameterRing K) := Ideal.span {p}
   letI : I.IsPrime := (Ideal.span_singleton_prime hp.ne_zero).mpr hp
-  let F := FractionRing ((TestParameterRing K) ⧸ I)
-  let emb : TestParameterRing K →+* F := (algebraMap _ F).comp (Ideal.Quotient.mk I)
-  have hzero (a : TestParameterRing K) : emb a = 0 ↔ p ∣ a := by
-    change (algebraMap ((TestParameterRing K) ⧸ I) F) ((Ideal.Quotient.mk I) a) = 0 ↔ _
+  let F := FractionRing ((MinimumTestFamilyAux_TestParameterRing K) ⧸ I)
+  let emb : MinimumTestFamilyAux_TestParameterRing K →+* F := (algebraMap _ F).comp (Ideal.Quotient.mk I)
+  have hzero (a : MinimumTestFamilyAux_TestParameterRing K) : emb a = 0 ↔ p ∣ a := by
+    change (algebraMap ((MinimumTestFamilyAux_TestParameterRing K) ⧸ I) F) ((Ideal.Quotient.mk I) a) = 0 ↔ _
     rw [map_eq_zero_iff _ (IsFractionRing.injective _ _), Ideal.Quotient.eq_zero_iff_mem,
       Ideal.mem_span_singleton]
   have he (i : Fin 6) : emb (X (.inl i)) ≠ 0 := by
     intro hz
-    have hpX : p ∣ (X (.inl i) : TestParameterRing K) := (hzero _).mp hz
-    have hX : Prime (X (.inl i) : TestParameterRing K) := X_prime
+    have hpX : p ∣ (X (.inl i) : MinimumTestFamilyAux_TestParameterRing K) := (hzero _).mp hz
+    have hX : Prime (X (.inl i) : MinimumTestFamilyAux_TestParameterRing K) := X_prime
     have ha : Associated (X (.inl i)) p :=
       (hX.irreducible.dvd_iff.mp hpX).resolve_left hp.not_unit
     exact hn ⟨i, ha.dvd⟩
-  have hkill : fieldChart f emb ((testSplit K).symm (C p)) = 0 := by
+  have hkill : MinimumTestFamilyAux_fieldChart f emb ((MinimumTestFamilyAux_testSplit K).symm (C p)) = 0 := by
     rw [fieldChart_split f emb]
     simp only [RingHom.comp_apply]
-    rw [show (testSplit K).toRingHom ((testSplit K).symm (C p)) = C p from
-      (testSplit K).apply_symm_apply _, map_C, (hzero _).mpr (dvd_refl p), map_zero, map_zero]
-  have hz := map_dvd (fieldChart f emb) h
+    rw [show (MinimumTestFamilyAux_testSplit K).toRingHom ((MinimumTestFamilyAux_testSplit K).symm (C p)) = C p from
+      (MinimumTestFamilyAux_testSplit K).apply_symm_apply _, map_C, (hzero _).mpr (dvd_refl p), map_zero, map_zero]
+  have hz := map_dvd (MinimumTestFamilyAux_fieldChart f emb) h
   rw [hkill, zero_dvd_iff] at hz
   have hrow := congrArg Prod.fst (fieldChart_row f emb he r)
   dsimp only at hrow
@@ -1006,8 +1010,8 @@ private theorem canonicalGcd_dvd (hf : Function.Injective f) (r : Fin 11) :
         (minimum_test_exceptional_exact_over f hf r i).1.mpr hd
 
 private theorem fieldChart_canonical_associated {F : Type*} [Field F]
-    (emb : TestParameterRing K →+* F) (he : ∀ n : Fin 6, emb (X (.inl n)) ≠ 0) (r : Fin 11) :
-    Associated (fieldChart f emb (minimumTestCanonicalGcd f r)) (minimumCubicFactor ((emb.comp C).comp f) r) := by
+    (emb : MinimumTestFamilyAux_TestParameterRing K →+* F) (he : ∀ n : Fin 6, emb (X (.inl n)) ≠ 0) (r : Fin 11) :
+    Associated (MinimumTestFamilyAux_fieldChart f emb (minimumTestCanonicalGcd f r)) (minimumCubicFactor ((emb.comp C).comp f) r) := by
   cases hline : (minimumGcdRow r).linePair with
   | some ij =>
     obtain ⟨i,j⟩ := ij
@@ -1021,8 +1025,8 @@ private theorem fieldChart_canonical_associated {F : Type*} [Field F]
     cases hd : (minimumGcdRow r).doublePoint with
     | none => simpa only [map_one] using (isUnit_one : IsUnit (1 : MvPolynomial (Fin 3) F))
     | some i =>
-      have h : fieldChart f emb (X (.inl i)) = C (emb (X (.inl i))) := by
-        simp only [fieldChart, eval₂Hom_X']
+      have h : MinimumTestFamilyAux_fieldChart f emb (X (.inl i)) = C (emb (X (.inl i))) := by
+        simp only [MinimumTestFamilyAux_fieldChart, eval₂Hom_X']
       rw [h]
       exact (he i).isUnit.map C
 
@@ -1041,11 +1045,11 @@ theorem minimum_test_canonical_common_divisors (hf : Function.Injective f) (r : 
       p ∣ minimumTestCanonicalGcd f r := by
   classical
   let B := MvPolynomial TestVariable K
-  let A := TestParameterRing K
+  let A := MinimumTestFamilyAux_TestParameterRing K
   let F := FractionRing A
   let emb : A →+* F := algebraMap A F
-  let a := fieldChart f emb
-  let g : E →+* F := (emb.comp C).comp f
+  let a := MinimumTestFamilyAux_fieldChart f emb
+  let g : MinimumTestFamilyAux_E →+* F := (emb.comp C).comp f
   letI : GCDMonoid B := UniqueFactorizationMonoid.toGCDMonoid B
   let q := minimumTestRow f r
   let d := minimumTestCanonicalGcd f r
@@ -1083,25 +1087,25 @@ theorem minimum_test_canonical_common_divisors (hf : Function.Injective f) (r : 
       have hh : a d * a u ∣ a d * 1 := by simpa only [mul_one] using hGa
       exact isUnit_iff_dvd_one.mpr ((mul_dvd_mul_iff_left hne).mp hh)
     obtain ⟨c,_,hcu⟩ := MvPolynomial.isUnit_iff_eq_C_of_isReduced.mp huunit
-    let s := (testSplit K u).constantCoeff
-    have huC : testSplit K u = C s := fieldChart_constant f emb (IsFractionRing.injective A F) u c hcu
-    have hus : u = (testSplit K).symm (C s) :=
-      (RingEquiv.symm_apply_apply (testSplit K) u).symm.trans (congrArg (testSplit K).symm huC)
+    let s := (MinimumTestFamilyAux_testSplit K u).constantCoeff
+    have huC : MinimumTestFamilyAux_testSplit K u = C s := fieldChart_constant f emb (IsFractionRing.injective A F) u c hcu
+    have hus : u = (MinimumTestFamilyAux_testSplit K).symm (C s) :=
+      (RingEquiv.symm_apply_apply (MinimumTestFamilyAux_testSplit K) u).symm.trans (congrArg (MinimumTestFamilyAux_testSplit K).symm huC)
     have hsu : IsUnit s := by
       by_contra hn
       have hs0 : s ≠ 0 := by
         intro hz
         exact not_isUnit_zero ((show a u = 0 by rw [hus, hz, map_zero, map_zero, map_zero]) ▸ huunit)
       obtain ⟨v,hv,hdv⟩ := WfDvdMonoid.exists_irreducible_factor hn hs0
-      have huv : (testSplit K).symm (C v) ∣ u := by
+      have huv : (MinimumTestFamilyAux_testSplit K).symm (C v) ∣ u := by
         rw [hus]
-        exact map_dvd (testSplit K).symm.toRingHom (map_dvd C hdv)
-      have hfirst : (testSplit K).symm (C v) ∣ q.1 :=
+        exact map_dvd (MinimumTestFamilyAux_testSplit K).symm.toRingHom (map_dvd C hdv)
+      have hfirst : (MinimumTestFamilyAux_testSplit K).symm (C v) ∣ q.1 :=
         huv.trans ((dvd_mul_left u d).trans (hu ▸ gcd_dvd_left q.1 q.2))
       obtain ⟨i,hi⟩ := base_prime_divides_e f hf r v hv.prime hfirst
       have hex : X (.inl i) ∣ u := by
         rw [← unsplit_C_e]
-        exact (map_dvd (testSplit K).symm.toRingHom (map_dvd C hi)).trans huv
+        exact (map_dvd (MinimumTestFamilyAux_testSplit K).symm.toRingHom (map_dvd C hi)).trans huv
       have he₁ : X (.inl i) ∣ q.1 := hex.trans ((dvd_mul_left u d).trans (hu ▸ gcd_dvd_left q.1 q.2))
       have he₂ : X (.inl i) ∣ q.2 := hex.trans ((dvd_mul_left u d).trans (hu ▸ gcd_dvd_right q.1 q.2))
       obtain ⟨hDouble,hNot⟩ := minimum_test_exceptional_exact_over f hf r i
@@ -1110,7 +1114,7 @@ theorem minimum_test_canonical_common_divisors (hf : Function.Injective f) (r : 
         rw [hu, hdi, pow_two]
         exact mul_dvd_mul_left _ hex
       exact hNot ⟨hsq.trans (gcd_dvd_left _ _), hsq.trans (gcd_dvd_right _ _)⟩
-    have huB : IsUnit u := hus ▸ (hsu.map C).map (testSplit K).symm.toRingHom
+    have huB : IsUnit u := hus ▸ (hsu.map C).map (MinimumTestFamilyAux_testSplit K).symm.toRingHom
     exact (huB.dvd_mul_right.mp (hu ▸ dvd_refl G))
   · exact fun h => ⟨h.trans hd₁, h.trans hd₂⟩
 
@@ -1166,16 +1170,16 @@ theorem minimum_shifted_variables_independent :
   let A := MvPolynomial TestVariable K
   let F := FractionRing A
   let inc := IsScalarTower.toAlgHom K A F
-  let R := TestParameterRing K
+  let R := MinimumTestFamilyAux_TestParameterRing K
   let Q := FractionRing R
   let j : R →+* Q := algebraMap R Q
   let B := MvPolynomial (Fin 3) Q
-  let q := fieldChart f j
+  let q := MinimumTestFamilyAux_fieldChart f j
   let b : B →+* FractionRing B := algebraMap B (FractionRing B)
-  let eqChart := (map j).comp (testSplit K).toRingHom
+  let eqChart := (map j).comp (MinimumTestFamilyAux_testSplit K).toRingHom
   have hj : Function.Injective j := IsFractionRing.injective R Q
-  have heqChart : Function.Injective eqChart := (map_injective j hj).comp (testSplit K).injective
-  let shiftValue := testChartShift ((j.comp C).comp f)
+  have heqChart : Function.Injective eqChart := (map_injective j hj).comp (MinimumTestFamilyAux_testSplit K).injective
+  let shiftValue := MinimumTestFamilyAux_testChartShift ((j.comp C).comp f)
     (fun n => j (X (.inl n))) (fun n => j (X (.inr n)))
   let shift : B →+* B := eval₂Hom C (fun k => X k-C (shiftValue k))
   let unshift : B →+* B := eval₂Hom C (fun k => X k+C (shiftValue k))
@@ -1208,12 +1212,12 @@ theorem minimum_shifted_variables_independent :
     have hs : shiftValue k =
         ∑ i : Fin 6, j (C (basePointCoordinate (f QuadraticAlgebra.omega) i k)) *
           j (X (.inr i)) / j (X (.inl i)) := by
-      unfold shiftValue testChartShift
+      unfold shiftValue MinimumTestFamilyAux_testChartShift
       apply Finset.sum_congr rfl
       intro i _
       rw [RingHom.comp_apply, RingHom.comp_apply, baseCoordinateIntegral_eq f, mul_comm]
     simp only [minimumShiftedCoordinate, map_add, map_sum, map_mul, map_div₀, heval,
-      hscalar, q, fieldChart, eval₂Hom_X', eval₂Hom_C, RingHom.comp_apply, map_sub]
+      hscalar, q, MinimumTestFamilyAux_fieldChart, eval₂Hom_X', eval₂Hom_C, RingHom.comp_apply, map_sub]
     change b (X k) - c (shiftValue k) +
       ∑ i : Fin 6, c (j (C (basePointCoordinate (f QuadraticAlgebra.omega) i k))) *
         c (j (X (.inr i))) / c (j (X (.inl i))) = b (X k)
@@ -1221,22 +1225,22 @@ theorem minimum_shifted_variables_independent :
   have hcomp : ψ.comp (aeval x).toRingHom = b.comp eqChart := by
     apply MvPolynomial.ringHom_ext
     · intro a
-      change ψ (aeval x (C a)) = b (map j (sumRingEquiv K _ _ (rename testSplitVariables (C a))))
+      change ψ (aeval x (C a)) = b (map j (sumRingEquiv K _ _ (rename MinimumTestFamilyAux_testSplitVariables (C a))))
       rw [aeval_C, show ψ (algebraMap K F a) = b (q (C a)) from heval (C a)]
-      simp [q, fieldChart]
+      simp [q, MinimumTestFamilyAux_fieldChart]
     · intro i
-      change ψ (aeval x (X i)) = b (map j (sumRingEquiv K _ _ (rename testSplitVariables (X i))))
+      change ψ (aeval x (X i)) = b (map j (sumRingEquiv K _ _ (rename MinimumTestFamilyAux_testSplitVariables (X i))))
       rw [aeval_X]
       rcases i with i | (i | k)
       · change ψ (inc (X (.inl i))) = _
         rw [heval]
-        simp [q, fieldChart, testSplitVariables, sumRingEquiv_X_inr]
+        simp [q, MinimumTestFamilyAux_fieldChart, MinimumTestFamilyAux_testSplitVariables, sumRingEquiv_X_inr]
       · change ψ (inc (X (.inr (.inl i)))) = _
         rw [heval]
-        simp [q, fieldChart, testSplitVariables, sumRingEquiv_X_inr]
+        simp [q, MinimumTestFamilyAux_fieldChart, MinimumTestFamilyAux_testSplitVariables, sumRingEquiv_X_inr]
       · change ψ (minimumShiftedCoordinate (f QuadraticAlgebra.omega) inc k) = _
         rw [hshift]
-        simp [testSplitVariables, sumRingEquiv_X_inl]
+        simp [MinimumTestFamilyAux_testSplitVariables, sumRingEquiv_X_inl]
   change AlgebraicIndependent K x
   rw [algebraicIndependent_iff_injective_aeval]
   exact Function.Injective.of_comp (f := ψ) (show Function.Injective (ψ.comp (aeval x).toRingHom) from
@@ -1246,7 +1250,7 @@ end CoefficientField
 
 section OrdinaryCoordinates
 
-private def conjugateSlot : Equiv.Perm (Fin 6) :=
+def MinimumTestFamilyAux_conjugateSlot : Equiv.Perm (Fin 6) :=
   ⟨![1,0,3,2,5,4], ![1,0,3,2,5,4], by decide, by decide⟩
 
 def ordinaryRealSlot : Fin 6 → Fin 6 := ![0,0,2,2,4,4]
@@ -1256,7 +1260,7 @@ def ordinaryImaginarySlot : Fin 6 → Fin 6 := ![1,1,3,3,5,5]
 def ordinaryPairRoot {R : Type*} [Monoid R] (ω : R) : Fin 6 → R :=
   ![ω,ω^2,ω,ω^2,ω,ω^2]
 
-private noncomputable def ordinaryPair {R σ : Type*} [CommRing R] (ω : R)
+noncomputable def MinimumTestFamilyAux_ordinaryPair {R σ : Type*} [CommRing R] (ω : R)
     (x : Fin 6 → MvPolynomial σ R) (i : Fin 6) : MvPolynomial σ R :=
   x (ordinaryRealSlot i) + C (ordinaryPairRoot ω i)*x (ordinaryImaginarySlot i)
 
@@ -1265,8 +1269,8 @@ the basis 1, ω. The Z variables are unchanged. -/
 noncomputable def minimumOrdinarySubstitution {R : Type*} [CommRing R] (ω : R) :
     MvPolynomial TestVariable R →+* MvPolynomial TestVariable R :=
   eval₂Hom C fun
-    | .inl i => ordinaryPair ω (fun j => X (.inl j)) i
-    | .inr (.inl i) => ordinaryPair ω (fun j => X (.inr (.inl j))) i
+    | .inl i => MinimumTestFamilyAux_ordinaryPair ω (fun j => X (.inl j)) i
+    | .inr (.inl i) => MinimumTestFamilyAux_ordinaryPair ω (fun j => X (.inr (.inl j))) i
     | .inr (.inr k) => X (.inr (.inr k))
 
 theorem minimumOrdinarySubstitution_e {R : Type*} [CommRing R] (ω : R) (i : Fin 6) :
@@ -1284,78 +1288,78 @@ theorem minimumOrdinarySubstitution_z {R : Type*} [CommRing R] (ω : R) (i : Fin
     minimumOrdinarySubstitution ω (X (.inr (.inr i))) = X (.inr (.inr i)) :=
   eval₂Hom_X' _ _ _
 
-private noncomputable abbrev ordinarySub := minimumOrdinarySubstitution (QuadraticAlgebra.omega : E)
+noncomputable abbrev MinimumTestFamilyAux_ordinarySub := minimumOrdinarySubstitution (QuadraticAlgebra.omega : MinimumTestFamilyAux_E)
 
-private noncomputable abbrev coefficientConj := map (σ := TestVariable) (starRingEnd E)
+noncomputable abbrev MinimumTestFamilyAux_coefficientConj := map (σ := TestVariable) (starRingEnd MinimumTestFamilyAux_E)
 
-private theorem ordinaryPair_conjugate (x : Fin 6 → MvPolynomial TestVariable E)
-    (hx : ∀ i, coefficientConj (x i) = x i) (i : Fin 6) :
-    coefficientConj (ordinaryPair QuadraticAlgebra.omega x i) =
-      ordinaryPair QuadraticAlgebra.omega x (conjugateSlot i) := by
-  have hreal : ∀ j, ordinaryRealSlot (conjugateSlot j) = ordinaryRealSlot j := by decide
-  have himag : ∀ j, ordinaryImaginarySlot (conjugateSlot j) = ordinaryImaginarySlot j := by decide
-  have hroot : ∀ j, star (ordinaryPairRoot (QuadraticAlgebra.omega : E) j) =
-      ordinaryPairRoot QuadraticAlgebra.omega (conjugateSlot j) := by decide
-  simp only [ordinaryPair, map_add, map_mul, map_C, hx, starRingEnd_apply, hroot, hreal, himag]
+private theorem ordinaryPair_conjugate (x : Fin 6 → MvPolynomial TestVariable MinimumTestFamilyAux_E)
+    (hx : ∀ i, MinimumTestFamilyAux_coefficientConj (x i) = x i) (i : Fin 6) :
+    MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinaryPair QuadraticAlgebra.omega x i) =
+      MinimumTestFamilyAux_ordinaryPair QuadraticAlgebra.omega x (MinimumTestFamilyAux_conjugateSlot i) := by
+  have hreal : ∀ j, ordinaryRealSlot (MinimumTestFamilyAux_conjugateSlot j) = ordinaryRealSlot j := by decide
+  have himag : ∀ j, ordinaryImaginarySlot (MinimumTestFamilyAux_conjugateSlot j) = ordinaryImaginarySlot j := by decide
+  have hroot : ∀ j, star (ordinaryPairRoot (QuadraticAlgebra.omega : MinimumTestFamilyAux_E) j) =
+      ordinaryPairRoot QuadraticAlgebra.omega (MinimumTestFamilyAux_conjugateSlot j) := by decide
+  simp only [MinimumTestFamilyAux_ordinaryPair, map_add, map_mul, map_C, hx, starRingEnd_apply, hroot, hreal, himag]
 
 private theorem ordinary_e_conjugate (i : Fin 6) :
-    coefficientConj (ordinarySub (X (.inl i))) = ordinarySub (X (.inl (conjugateSlot i))) := by
+    MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (X (.inl i))) = MinimumTestFamilyAux_ordinarySub (X (.inl (MinimumTestFamilyAux_conjugateSlot i))) := by
   simpa only [minimumOrdinarySubstitution, eval₂Hom_X'] using
     ordinaryPair_conjugate (fun j => X (.inl j)) (fun j => map_X _ _) i
 
 private theorem ordinary_y_conjugate (i : Fin 6) :
-    coefficientConj (ordinarySub (X (.inr (.inl i)))) =
-      ordinarySub (X (.inr (.inl (conjugateSlot i)))) := by
+    MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (X (.inr (.inl i)))) =
+      MinimumTestFamilyAux_ordinarySub (X (.inr (.inl (MinimumTestFamilyAux_conjugateSlot i)))) := by
   simpa only [minimumOrdinarySubstitution, eval₂Hom_X'] using
     ordinaryPair_conjugate (fun j => X (.inr (.inl j))) (fun j => map_X _ _) i
 
 private theorem ordinary_z_conjugate (k : Fin 3) :
-    coefficientConj (ordinarySub (X (.inr (.inr k)))) = ordinarySub (X (.inr (.inr k))) := by
+    MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (X (.inr (.inr k)))) = MinimumTestFamilyAux_ordinarySub (X (.inr (.inr k))) := by
   simp only [minimumOrdinarySubstitution, eval₂Hom_X', map_X]
 
-private theorem ordinary_L_conjugate : coefficientConj (ordinarySub (minimumTestL E)) =
-    ordinarySub (minimumTestL E) := by
+private theorem ordinary_L_conjugate : MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (minimumTestL MinimumTestFamilyAux_E)) =
+    MinimumTestFamilyAux_ordinarySub (minimumTestL MinimumTestFamilyAux_E) := by
   simp only [minimumTestL, map_prod, ordinary_e_conjugate]
-  exact Equiv.prod_comp conjugateSlot (fun j => ordinarySub (X (.inl j)))
+  exact Equiv.prod_comp MinimumTestFamilyAux_conjugateSlot (fun j => MinimumTestFamilyAux_ordinarySub (X (.inl j)))
 
 private theorem ordinary_VCoord_conjugate (k : Fin 3) :
-    coefficientConj (ordinarySub (minimumTestVCoord k)) = ordinarySub (minimumTestVCoord k) := by
-  have hb : ∀ i k, star (integralBaseCoordinate i k) = integralBaseCoordinate (conjugateSlot i) k := by
+    MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord k)) = MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord k) := by
+  have hb : ∀ i k, star (MinimumTestFamilyAux_integralBaseCoordinate i k) = MinimumTestFamilyAux_integralBaseCoordinate (MinimumTestFamilyAux_conjugateSlot i) k := by
     decide
-  have hc (a : E) : coefficientConj (ordinarySub (C a)) = ordinarySub (C (star a)) := by
+  have hc (a : MinimumTestFamilyAux_E) : MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (C a)) = MinimumTestFamilyAux_ordinarySub (C (star a)) := by
     simp only [minimumOrdinarySubstitution, eval₂Hom_C, map_C]
     rfl
-  simp only [minimumTestVCoord, map_add, map_mul, ordinary_L_conjugate, ordinary_z_conjugate,
+  simp only [MinimumTestFamilyAux_minimumTestVCoord, map_add, map_mul, ordinary_L_conjugate, ordinary_z_conjugate,
     map_sum, map_prod, ordinary_e_conjugate, ordinary_y_conjugate, hc, hb]
   apply congrArg₂ (· + ·) rfl
-  let term (j : Fin 6) := (∏ l ∈ Finset.univ.erase j, ordinarySub (X (.inl l))) *
-    ordinarySub (X (.inr (.inl j))) * ordinarySub (C (integralBaseCoordinate j k))
-  have hterm (j : Fin 6) : (∏ l ∈ Finset.univ.erase j, ordinarySub (X (.inl (conjugateSlot l)))) *
-      ordinarySub (X (.inr (.inl (conjugateSlot j)))) *
-        ordinarySub (C (integralBaseCoordinate (conjugateSlot j) k)) = term (conjugateSlot j) := by
-    have he : (Finset.univ.erase j).map conjugateSlot.toEmbedding =
-        Finset.univ.erase (conjugateSlot j) := by
+  let term (j : Fin 6) := (∏ l ∈ Finset.univ.erase j, MinimumTestFamilyAux_ordinarySub (X (.inl l))) *
+    MinimumTestFamilyAux_ordinarySub (X (.inr (.inl j))) * MinimumTestFamilyAux_ordinarySub (C (MinimumTestFamilyAux_integralBaseCoordinate j k))
+  have hterm (j : Fin 6) : (∏ l ∈ Finset.univ.erase j, MinimumTestFamilyAux_ordinarySub (X (.inl (MinimumTestFamilyAux_conjugateSlot l)))) *
+      MinimumTestFamilyAux_ordinarySub (X (.inr (.inl (MinimumTestFamilyAux_conjugateSlot j)))) *
+        MinimumTestFamilyAux_ordinarySub (C (MinimumTestFamilyAux_integralBaseCoordinate (MinimumTestFamilyAux_conjugateSlot j) k)) = term (MinimumTestFamilyAux_conjugateSlot j) := by
+    have he : (Finset.univ.erase j).map MinimumTestFamilyAux_conjugateSlot.toEmbedding =
+        Finset.univ.erase (MinimumTestFamilyAux_conjugateSlot j) := by
       rw [Finset.map_erase, Finset.map_univ_equiv]
       rfl
     unfold term
     rw [← he, Finset.prod_map]
     rfl
   simp_rw [hterm]
-  exact Equiv.sum_comp conjugateSlot term
+  exact Equiv.sum_comp MinimumTestFamilyAux_conjugateSlot term
 
-private def ordinaryBaseE : Fin 6 → E := ![1,0,1,0,1,0]
+def MinimumTestFamilyAux_ordinaryBaseE : Fin 6 → MinimumTestFamilyAux_E := ![1,0,1,0,1,0]
 
-private def ordinaryBasePoint : TestVariable → E
-  | .inl j => ordinaryBaseE j
+def MinimumTestFamilyAux_ordinaryBasePoint : TestVariable → MinimumTestFamilyAux_E
+  | .inl j => MinimumTestFamilyAux_ordinaryBaseE j
   | .inr (.inl _) => 0
   | .inr (.inr k) => ![1,-1,-1] k
 
-private theorem ordinary_L_ne_zero : ordinarySub (minimumTestL E) ≠ 0 := by
-  have h (j : Fin 6) : eval ordinaryBasePoint (ordinarySub (X (.inl j))) = 1 := by
-    fin_cases j <;> simp [minimumOrdinarySubstitution, ordinaryPair, ordinaryBasePoint,
-      ordinaryBaseE, ordinaryRealSlot, ordinaryImaginarySlot, map_add, map_mul]
+private theorem ordinary_L_ne_zero : MinimumTestFamilyAux_ordinarySub (minimumTestL MinimumTestFamilyAux_E) ≠ 0 := by
+  have h (j : Fin 6) : eval MinimumTestFamilyAux_ordinaryBasePoint (MinimumTestFamilyAux_ordinarySub (X (.inl j))) = 1 := by
+    fin_cases j <;> simp [minimumOrdinarySubstitution, MinimumTestFamilyAux_ordinaryPair, MinimumTestFamilyAux_ordinaryBasePoint,
+      MinimumTestFamilyAux_ordinaryBaseE, ordinaryRealSlot, ordinaryImaginarySlot, map_add, map_mul]
   intro hz
-  have he : eval ordinaryBasePoint (ordinarySub (minimumTestL E)) = 1 := by
+  have he : eval MinimumTestFamilyAux_ordinaryBasePoint (MinimumTestFamilyAux_ordinarySub (minimumTestL MinimumTestFamilyAux_E)) = 1 := by
     simp only [minimumTestL, map_prod, h, Finset.prod_const_one]
   rw [hz, map_zero] at he
   exact zero_ne_one he
@@ -1364,56 +1368,56 @@ set_option maxHeartbeats 3000000 in
 /-- Substitution by conjugate pairs makes every coefficient of the test
 family fixed by conjugation. -/
 theorem minimum_test_ordinary_conjugation :
-    (minimumTestH.map ordinarySub).map coefficientConj = minimumTestH.map ordinarySub := by
-  let H := minimumTestH.map ordinarySub
-  let V := mapTriple ordinarySub minimumTestV
-  let L := ordinarySub (minimumTestL E)
+    (minimumTestH.map MinimumTestFamilyAux_ordinarySub).map MinimumTestFamilyAux_coefficientConj = minimumTestH.map MinimumTestFamilyAux_ordinarySub := by
+  let H := minimumTestH.map MinimumTestFamilyAux_ordinarySub
+  let V := mapTriple MinimumTestFamilyAux_ordinarySub minimumTestV
+  let L := MinimumTestFamilyAux_ordinarySub (minimumTestL MinimumTestFamilyAux_E)
   have h : H.scale L = cubic V := by
-    have he := congrArg (Quadruple.map ordinarySub) minimumTestH_mul_L
+    have he := congrArg (Quadruple.map MinimumTestFamilyAux_ordinarySub) minimumTestH_mul_L
     rw [test_scale_map, test_cubic_map] at he
     exact he
-  have hv : mapTriple coefficientConj V = V := by
-    change (⟨coefficientConj (ordinarySub (minimumTestVCoord 0)),
-      coefficientConj (ordinarySub (minimumTestVCoord 1)),
-      coefficientConj (ordinarySub (minimumTestVCoord 2))⟩ : Triple (MvPolynomial TestVariable E)) =
-      ⟨ordinarySub (minimumTestVCoord 0), ordinarySub (minimumTestVCoord 1),
-        ordinarySub (minimumTestVCoord 2)⟩
+  have hv : mapTriple MinimumTestFamilyAux_coefficientConj V = V := by
+    change (⟨MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord 0)),
+      MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord 1)),
+      MinimumTestFamilyAux_coefficientConj (MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord 2))⟩ : Triple (MvPolynomial TestVariable MinimumTestFamilyAux_E)) =
+      ⟨MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord 0), MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord 1),
+        MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord 2)⟩
     simp only [ordinary_VCoord_conjugate]
-  have hs := congrArg (Quadruple.map coefficientConj) h
+  have hs := congrArg (Quadruple.map MinimumTestFamilyAux_coefficientConj) h
   rw [test_scale_map, test_cubic_map] at hs
-  change (H.map coefficientConj).scale (coefficientConj L) = cubic (mapTriple coefficientConj V) at hs
-  rw [hv, show coefficientConj L = L from ordinary_L_conjugate, ← h] at hs
+  change (H.map MinimumTestFamilyAux_coefficientConj).scale (MinimumTestFamilyAux_coefficientConj L) = cubic (mapTriple MinimumTestFamilyAux_coefficientConj V) at hs
+  rw [hv, show MinimumTestFamilyAux_coefficientConj L = L from ordinary_L_conjugate, ← h] at hs
   exact test_scale_cancel ordinary_L_ne_zero hs
 
-private noncomputable def integralCoefficients (p : MvPolynomial TestVariable E) :
+noncomputable def MinimumTestFamilyAux_integralCoefficients (p : MvPolynomial TestVariable MinimumTestFamilyAux_E) :
     MvPolynomial TestVariable ℤ :=
   ∑ n ∈ p.support, monomial n (p.coeff n).re
 
-private theorem map_integralCoefficients (p : MvPolynomial TestVariable E) (h : coefficientConj p = p) :
-    map (Int.castRingHom E) (integralCoefficients p) = p := by
-  have hcoeff (n : TestVariable →₀ ℕ) : ((p.coeff n).re : E) = p.coeff n := by
-    have hs := congrArg (fun q : MvPolynomial TestVariable E => q.coeff n) h
+private theorem map_integralCoefficients (p : MvPolynomial TestVariable MinimumTestFamilyAux_E) (h : MinimumTestFamilyAux_coefficientConj p = p) :
+    map (Int.castRingHom MinimumTestFamilyAux_E) (MinimumTestFamilyAux_integralCoefficients p) = p := by
+  have hcoeff (n : TestVariable →₀ ℕ) : ((p.coeff n).re : MinimumTestFamilyAux_E) = p.coeff n := by
+    have hs := congrArg (fun q : MvPolynomial TestVariable MinimumTestFamilyAux_E => q.coeff n) h
     simp only [coeff_map, starRingEnd_apply] at hs
     have hi := congrArg QuadraticAlgebra.im hs
     rw [QuadraticAlgebra.im_star] at hi
     have hz : (p.coeff n).im = 0 := by omega
     exact QuadraticAlgebra.ext (by simp) (by simpa using hz.symm)
-  unfold integralCoefficients
+  unfold MinimumTestFamilyAux_integralCoefficients
   simp only [map_sum, map_monomial]
-  change (∑ n ∈ p.support, monomial n (((p.coeff n).re : ℤ) : E)) = _
+  change (∑ n ∈ p.support, monomial n (((p.coeff n).re : ℤ) : MinimumTestFamilyAux_E)) = _
   simp only [hcoeff]
   exact p.as_sum.symm
 
 /-- The common denominator of the shifted coordinates in ordinary variables. -/
 noncomputable def minimumTestLOrdinary : MvPolynomial TestVariable ℤ :=
-  integralCoefficients (ordinarySub (minimumTestL E))
+  MinimumTestFamilyAux_integralCoefficients (MinimumTestFamilyAux_ordinarySub (minimumTestL MinimumTestFamilyAux_E))
 
 /-- The three integral numerators of the shifted coordinates in ordinary variables. -/
 noncomputable def minimumTestVOrdinary (k : Fin 3) : MvPolynomial TestVariable ℤ :=
-  integralCoefficients (ordinarySub (minimumTestVCoord k))
+  MinimumTestFamilyAux_integralCoefficients (MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord k))
 
 theorem minimum_test_ordinary_L_coefficients :
-    map (Int.castRingHom E) minimumTestLOrdinary = ordinarySub (minimumTestL E) :=
+    map (Int.castRingHom MinimumTestFamilyAux_E) minimumTestLOrdinary = MinimumTestFamilyAux_ordinarySub (minimumTestL MinimumTestFamilyAux_E) :=
   map_integralCoefficients _ ordinary_L_conjugate
 
 theorem minimum_test_ordinary_L_ne_zero : minimumTestLOrdinary ≠ 0 := by
@@ -1421,17 +1425,17 @@ theorem minimum_test_ordinary_L_ne_zero : minimumTestLOrdinary ≠ 0 := by
   exact ordinary_L_ne_zero (minimum_test_ordinary_L_coefficients.symm.trans (h ▸ map_zero _))
 
 private theorem minimum_test_ordinary_V_coefficients (k : Fin 3) :
-    map (Int.castRingHom E) (minimumTestVOrdinary k) = ordinarySub (minimumTestVCoord k) :=
+    map (Int.castRingHom MinimumTestFamilyAux_E) (minimumTestVOrdinary k) = MinimumTestFamilyAux_ordinarySub (MinimumTestFamilyAux_minimumTestVCoord k) :=
   map_integralCoefficients _ (ordinary_VCoord_conjugate k)
 
 /-- The test family in the fifteen ordinary integer variables from §2. -/
 noncomputable def minimumTestHOrdinary : Quadruple (MvPolynomial TestVariable ℤ) :=
-  (minimumTestH.map ordinarySub).map integralCoefficients
+  (minimumTestH.map MinimumTestFamilyAux_ordinarySub).map MinimumTestFamilyAux_integralCoefficients
 
 theorem minimum_test_ordinary_coefficients :
-    minimumTestHOrdinary.map (map (Int.castRingHom E)) = minimumTestH.map ordinarySub := by
-  let q := minimumTestH.map ordinarySub
-  have h : q.map coefficientConj = q := minimum_test_ordinary_conjugation
+    minimumTestHOrdinary.map (map (Int.castRingHom MinimumTestFamilyAux_E)) = minimumTestH.map MinimumTestFamilyAux_ordinarySub := by
+  let q := minimumTestH.map MinimumTestFamilyAux_ordinarySub
+  have h : q.map MinimumTestFamilyAux_coefficientConj = q := minimum_test_ordinary_conjugation
   apply Quadruple.ext
   · exact map_integralCoefficients q.x (congrArg Quadruple.x h)
   · exact map_integralCoefficients q.y (congrArg Quadruple.y h)
@@ -1439,17 +1443,17 @@ theorem minimum_test_ordinary_coefficients :
   · exact map_integralCoefficients q.w (congrArg Quadruple.w h)
 
 theorem minimum_test_ordinary_cubeSum : minimumTestHOrdinary.cubeSum = 0 := by
-  apply (map_injective (Int.castRingHom E) (Int.cast_injective (α := E)))
+  apply (map_injective (Int.castRingHom MinimumTestFamilyAux_E) (Int.cast_injective (α := MinimumTestFamilyAux_E)))
   rw [← Quadruple.cubeSum_map, minimum_test_ordinary_coefficients, Quadruple.cubeSum_map,
     minimumTestH_cubeSum, map_zero, map_zero]
 
 /-- The Eisenstein test input associated to an ordinary integer input. -/
-noncomputable def minimumOrdinaryTestInput (s : TestVariable → ℤ) (i : TestVariable) : E :=
-  eval (fun k => (s k : E)) (ordinarySub (X i))
+noncomputable def minimumOrdinaryTestInput (s : TestVariable → ℤ) (i : TestVariable) : MinimumTestFamilyAux_E :=
+  eval (fun k => (s k : MinimumTestFamilyAux_E)) (MinimumTestFamilyAux_ordinarySub (X i))
 
-theorem minimum_ordinary_eval_substitution (s : TestVariable → ℤ) (p : MvPolynomial TestVariable E) :
-    eval (fun k => (s k : E)) (ordinarySub p) = eval (minimumOrdinaryTestInput s) p := by
-  have h : (eval (fun k => (s k : E))).comp ordinarySub = eval (minimumOrdinaryTestInput s) := by
+theorem minimum_ordinary_eval_substitution (s : TestVariable → ℤ) (p : MvPolynomial TestVariable MinimumTestFamilyAux_E) :
+    eval (fun k => (s k : MinimumTestFamilyAux_E)) (MinimumTestFamilyAux_ordinarySub p) = eval (minimumOrdinaryTestInput s) p := by
+  have h : (eval (fun k => (s k : MinimumTestFamilyAux_E))).comp MinimumTestFamilyAux_ordinarySub = eval (minimumOrdinaryTestInput s) := by
     apply MvPolynomial.ringHom_ext
     · intro a
       simp only [RingHom.comp_apply, minimumOrdinarySubstitution, eval₂Hom_C, eval_C]
@@ -1460,12 +1464,12 @@ theorem minimum_ordinary_eval_substitution (s : TestVariable → ℤ) (p : MvPol
 /-- Evaluation of the ordinary integral polynomials agrees with the
 Eisenstein test family at the prescribed conjugate inputs. -/
 theorem minimum_test_ordinary_eval (s : TestVariable → ℤ) :
-    (minimumTestHOrdinary.map (eval s)).map (Int.castRingHom E) =
+    (minimumTestHOrdinary.map (eval s)).map (Int.castRingHom MinimumTestFamilyAux_E) =
       minimumTestH.map (eval (minimumOrdinaryTestInput s)) := by
   have he (p : MvPolynomial TestVariable ℤ) :
-      (Int.castRingHom E) (eval s p) = eval (fun k => (s k : E)) (map (Int.castRingHom E) p) :=
-    (eval₂_comp (Int.castRingHom E) s p).trans (eval_map (Int.castRingHom E) _ _).symm
-  have hf := congrArg (Quadruple.map (eval (fun k => (s k : E)))) minimum_test_ordinary_coefficients
+      (Int.castRingHom MinimumTestFamilyAux_E) (eval s p) = eval (fun k => (s k : MinimumTestFamilyAux_E)) (map (Int.castRingHom MinimumTestFamilyAux_E) p) :=
+    (eval₂_comp (Int.castRingHom MinimumTestFamilyAux_E) s p).trans (eval_map (Int.castRingHom MinimumTestFamilyAux_E) _ _).symm
+  have hf := congrArg (Quadruple.map (eval (fun k => (s k : MinimumTestFamilyAux_E)))) minimum_test_ordinary_coefficients
   simp only [Quadruple.map, minimum_ordinary_eval_substitution] at hf
   apply Quadruple.ext
   · simpa only [Quadruple.map, he] using congrArg Quadruple.x hf
@@ -1484,9 +1488,9 @@ theorem minimum_ordinary_base_input :
     minimumOrdinaryTestInput minimumOrdinaryBaseInput = minimumTestBaseInput := by
   funext i
   rcases i with i | (i | k)
-  · fin_cases i <;> simp [minimumOrdinaryTestInput, minimumOrdinarySubstitution, ordinaryPair,
+  · fin_cases i <;> simp [minimumOrdinaryTestInput, minimumOrdinarySubstitution, MinimumTestFamilyAux_ordinaryPair,
       minimumOrdinaryBaseInput, minimumTestBaseInput, ordinaryRealSlot, ordinaryImaginarySlot]
-  · fin_cases i <;> simp [minimumOrdinaryTestInput, minimumOrdinarySubstitution, ordinaryPair,
+  · fin_cases i <;> simp [minimumOrdinaryTestInput, minimumOrdinarySubstitution, MinimumTestFamilyAux_ordinaryPair,
       minimumOrdinaryBaseInput, minimumTestBaseInput, ordinaryRealSlot, ordinaryImaginarySlot]
   · fin_cases k <;> simp [minimumOrdinaryTestInput, minimumOrdinarySubstitution,
       minimumOrdinaryBaseInput, minimumTestBaseInput]
@@ -1501,17 +1505,17 @@ theorem minimum_test_ordinary_base_value :
   · exact Int.cast_injective (by simpa only [Quadruple.map, Int.coe_castRingHom, Int.cast_ofNat] using congrArg Quadruple.z h)
   · exact Int.cast_injective (by simpa only [Quadruple.map, Int.coe_castRingHom, Int.cast_ofNat] using congrArg Quadruple.w h)
 
-private noncomputable def ordinaryPairInverse {K σ : Type*} [Field K] (ω : K)
+noncomputable def MinimumTestFamilyAux_ordinaryPairInverse {K σ : Type*} [Field K] (ω : K)
     (x : Fin 6 → MvPolynomial σ K) (i : Fin 6) : MvPolynomial σ K :=
   if i.val % 2 = 0 then
     C (ω-ω^2)⁻¹ * (C ω * x (ordinaryImaginarySlot i) - C (ω^2) * x (ordinaryRealSlot i))
   else C (ω-ω^2)⁻¹ * (x (ordinaryRealSlot i) - x (ordinaryImaginarySlot i))
 
-private noncomputable def ordinarySubstitutionInverse {K : Type*} [Field K] (ω : K) :
+noncomputable def MinimumTestFamilyAux_ordinarySubstitutionInverse {K : Type*} [Field K] (ω : K) :
     MvPolynomial TestVariable K →+* MvPolynomial TestVariable K :=
   eval₂Hom C fun
-    | .inl i => ordinaryPairInverse ω (fun j => X (.inl j)) i
-    | .inr (.inl i) => ordinaryPairInverse ω (fun j => X (.inr (.inl j))) i
+    | .inl i => MinimumTestFamilyAux_ordinaryPairInverse ω (fun j => X (.inl j)) i
+    | .inr (.inl i) => MinimumTestFamilyAux_ordinaryPairInverse ω (fun j => X (.inr (.inl j))) i
     | .inr (.inr k) => X (.inr (.inr k))
 
 set_option maxHeartbeats 5000000 in
@@ -1521,7 +1525,7 @@ noncomputable def minimumOrdinarySubstitutionEquiv {K : Type*} [Field K] (ω : K
     (hω : ω ≠ ω^2) : MvPolynomial TestVariable K ≃+* MvPolynomial TestVariable K := by
   let B := MvPolynomial TestVariable K
   let forward := minimumOrdinarySubstitution ω
-  let inverse := ordinarySubstitutionInverse ω
+  let inverse := MinimumTestFamilyAux_ordinarySubstitutionInverse ω
   let d : B := C (ω-ω^2)⁻¹
   let a : B := C ω
   let b : B := C (ω^2)
@@ -1536,22 +1540,22 @@ noncomputable def minimumOrdinarySubstitutionEquiv {K : Type*} [Field K] (ω : K
   have inverseC (z : K) : inverse (C z) = C z :=
     eval₂Hom_C _ _ _
   have inverseE (i : Fin 6) : inverse (X (.inl i)) =
-      ordinaryPairInverse ω (fun j => X (.inl j)) i :=
+      MinimumTestFamilyAux_ordinaryPairInverse ω (fun j => X (.inl j)) i :=
     eval₂Hom_X' _ _ _
   have inverseY (i : Fin 6) : inverse (X (.inr (.inl i))) =
-      ordinaryPairInverse ω (fun j => X (.inr (.inl j))) i :=
+      MinimumTestFamilyAux_ordinaryPairInverse ω (fun j => X (.inr (.inl j))) i :=
     eval₂Hom_X' _ _ _
   have inverseZ (i : Fin 3) : inverse (X (.inr (.inr i))) = X (.inr (.inr i)) :=
     eval₂Hom_X' _ _ _
   have forwardPairInverse (x : Fin 6 → B) (i : Fin 6) :
-      forward (ordinaryPairInverse ω x i) = ordinaryPairInverse ω (forward ∘ x) i := by
-    unfold ordinaryPairInverse
+      forward (MinimumTestFamilyAux_ordinaryPairInverse ω x i) = MinimumTestFamilyAux_ordinaryPairInverse ω (forward ∘ x) i := by
+    unfold MinimumTestFamilyAux_ordinaryPairInverse
     split <;> simp only [map_sub, map_mul, forwardC, Function.comp_apply]
   have inversePair (x : Fin 6 → B) (i : Fin 6) :
-      inverse (ordinaryPair ω x i) = ordinaryPair ω (inverse ∘ x) i := by
-    simp only [ordinaryPair, map_add, map_mul, inverseC, Function.comp_apply]
+      inverse (MinimumTestFamilyAux_ordinaryPair ω x i) = MinimumTestFamilyAux_ordinaryPair ω (inverse ∘ x) i := by
+    simp only [MinimumTestFamilyAux_ordinaryPair, map_add, map_mul, inverseC, Function.comp_apply]
   have undoForward (x : Fin 6 → B) (i : Fin 6) :
-      ordinaryPairInverse ω (ordinaryPair ω x) i = x i := by
+      MinimumTestFamilyAux_ordinaryPairInverse ω (MinimumTestFamilyAux_ordinaryPair ω x) i = x i := by
     fin_cases i
     · exact l₁ (x 0) (x 1)
     · exact l₂ (x 0) (x 1)
@@ -1560,7 +1564,7 @@ noncomputable def minimumOrdinarySubstitutionEquiv {K : Type*} [Field K] (ω : K
     · exact l₁ (x 4) (x 5)
     · exact l₂ (x 4) (x 5)
   have undoInverse (x : Fin 6 → B) (i : Fin 6) :
-      ordinaryPair ω (ordinaryPairInverse ω x) i = x i := by
+      MinimumTestFamilyAux_ordinaryPair ω (MinimumTestFamilyAux_ordinaryPairInverse ω x) i = x i := by
     fin_cases i
     · exact r₁ (x 0) (x 1)
     · exact r₂ (x 0) (x 1)
@@ -1569,10 +1573,10 @@ noncomputable def minimumOrdinarySubstitutionEquiv {K : Type*} [Field K] (ω : K
     · exact r₁ (x 4) (x 5)
     · exact r₂ (x 4) (x 5)
   have forwardE (i : Fin 6) : forward (X (.inl i)) =
-      ordinaryPair ω (fun j => X (.inl j)) i :=
+      MinimumTestFamilyAux_ordinaryPair ω (fun j => X (.inl j)) i :=
     eval₂Hom_X' _ _ _
   have forwardY (i : Fin 6) : forward (X (.inr (.inl i))) =
-      ordinaryPair ω (fun j => X (.inr (.inl j))) i :=
+      MinimumTestFamilyAux_ordinaryPair ω (fun j => X (.inr (.inl j))) i :=
     eval₂Hom_X' _ _ _
   have forwardZ (i : Fin 3) : forward (X (.inr (.inr i))) = X (.inr (.inr i)) :=
     minimumOrdinarySubstitution_z ω i
@@ -1610,56 +1614,56 @@ theorem minimumOrdinarySubstitution_map_ring {R K : Type*} [CommRing R] [CommRin
   · intro z
     simp [minimumOrdinarySubstitution]
   · rintro (i | (i | k))
-    · fin_cases i <;> simp [minimumOrdinarySubstitution, ordinaryPair, ordinaryPairRoot,
+    · fin_cases i <;> simp [minimumOrdinarySubstitution, MinimumTestFamilyAux_ordinaryPair, ordinaryPairRoot,
         ordinaryRealSlot, ordinaryImaginarySlot, map_pow]
-    · fin_cases i <;> simp [minimumOrdinarySubstitution, ordinaryPair, ordinaryPairRoot,
+    · fin_cases i <;> simp [minimumOrdinarySubstitution, MinimumTestFamilyAux_ordinaryPair, ordinaryPairRoot,
         ordinaryRealSlot, ordinaryImaginarySlot, map_pow]
     · simp [minimumOrdinarySubstitution]
 
-theorem minimumOrdinarySubstitution_map {K : Type*} [Field K] (f : E →+* K) :
-    (map f).comp ordinarySub =
+theorem minimumOrdinarySubstitution_map {K : Type*} [Field K] (f : MinimumTestFamilyAux_E →+* K) :
+    (map f).comp MinimumTestFamilyAux_ordinarySub =
       (minimumOrdinarySubstitution (f QuadraticAlgebra.omega)).comp (map f) :=
   minimumOrdinarySubstitution_map_ring f QuadraticAlgebra.omega
 
-private theorem int_map_ordinary_coefficients {K : Type*} [Field K] (f : E →+* K)
-    (P : MvPolynomial TestVariable E) (Q : MvPolynomial TestVariable ℤ)
-    (hQ : map (Int.castRingHom E) Q = ordinarySub P) :
+private theorem int_map_ordinary_coefficients {K : Type*} [Field K] (f : MinimumTestFamilyAux_E →+* K)
+    (P : MvPolynomial TestVariable MinimumTestFamilyAux_E) (Q : MvPolynomial TestVariable ℤ)
+    (hQ : map (Int.castRingHom MinimumTestFamilyAux_E) Q = MinimumTestFamilyAux_ordinarySub P) :
     map (Int.castRingHom K) Q =
       minimumOrdinarySubstitution (f QuadraticAlgebra.omega) (map f P) := by
-  have hcast : f.comp (Int.castRingHom E) = Int.castRingHom K := by
+  have hcast : f.comp (Int.castRingHom MinimumTestFamilyAux_E) = Int.castRingHom K := by
     ext i
     exact map_intCast f i
   rw [← hcast, ← MvPolynomial.map_map, hQ]
   exact DFunLike.congr_fun (minimumOrdinarySubstitution_map f) P
 
-theorem minimum_test_ordinary_L_over {K : Type*} [Field K] (f : E →+* K) :
+theorem minimum_test_ordinary_L_over {K : Type*} [Field K] (f : MinimumTestFamilyAux_E →+* K) :
     map (Int.castRingHom K) minimumTestLOrdinary =
       minimumOrdinarySubstitution (f QuadraticAlgebra.omega) (minimumTestL K) := by
   rw [int_map_ordinary_coefficients f _ _ minimum_test_ordinary_L_coefficients]
   simp only [minimumTestL, map_prod, map_X]
 
-theorem minimum_test_ordinary_V_over {K : Type*} [Field K] (f : E →+* K) (k : Fin 3) :
+theorem minimum_test_ordinary_V_over {K : Type*} [Field K] (f : MinimumTestFamilyAux_E →+* K) (k : Fin 3) :
     map (Int.castRingHom K) (minimumTestVOrdinary k) =
       minimumOrdinarySubstitution (f QuadraticAlgebra.omega)
         (minimumShiftedNumerator (f QuadraticAlgebra.omega) k) := by
   rw [int_map_ordinary_coefficients f _ _ (minimum_test_ordinary_V_coefficients k)]
   congr 1
-  simp only [minimumTestVCoord, minimumShiftedNumerator, minimumTestL, map_add, map_mul,
+  simp only [MinimumTestFamilyAux_minimumTestVCoord, minimumShiftedNumerator, minimumTestL, map_add, map_mul,
     map_sum, map_prod, map_X, map_C, baseCoordinateIntegral_eq f]
   apply congrArg₂ (· + ·) rfl
   apply Finset.sum_congr rfl
   intro i _
   ring
 
-private theorem minimum_test_ordinary_over {K : Type*} [Field K] (f : E →+* K) :
+private theorem minimum_test_ordinary_over {K : Type*} [Field K] (f : MinimumTestFamilyAux_E →+* K) :
     minimumTestHOrdinary.map (map (Int.castRingHom K)) =
       (minimumTestHOver f).map (minimumOrdinarySubstitution (f QuadraticAlgebra.omega)) := by
-  have hc : f.comp (Int.castRingHom E) = Int.castRingHom K := by
+  have hc : f.comp (Int.castRingHom MinimumTestFamilyAux_E) = Int.castRingHom K := by
     ext z
     exact map_intCast f z
   have he := congrArg (Quadruple.map (map f)) minimum_test_ordinary_coefficients
-  have hp (p : MvPolynomial TestVariable E) :
-      map f (ordinarySub p) = minimumOrdinarySubstitution (f QuadraticAlgebra.omega) (map f p) :=
+  have hp (p : MvPolynomial TestVariable MinimumTestFamilyAux_E) :
+      map f (MinimumTestFamilyAux_ordinarySub p) = minimumOrdinarySubstitution (f QuadraticAlgebra.omega) (map f p) :=
     DFunLike.congr_fun (minimumOrdinarySubstitution_map f) p
   apply Quadruple.ext
   · simpa only [Quadruple.map, minimumTestHOver, MvPolynomial.map_map, hc, hp] using congrArg Quadruple.x he
@@ -1670,7 +1674,7 @@ private theorem minimum_test_ordinary_over {K : Type*} [Field K] (f : E →+* K)
 /-- The four integral test polynomials in the ordinary coordinates have
 no common nonconstant divisor after extending to the Eisenstein field. -/
 theorem minimum_test_ordinary_no_common_factor {K : Type*} [Field K]
-    (f : E →+* K) (hf : Function.Injective f) (p : MvPolynomial TestVariable K)
+    (f : MinimumTestFamilyAux_E →+* K) (hf : Function.Injective f) (p : MvPolynomial TestVariable K)
     (hx : p ∣ map (Int.castRingHom K) minimumTestHOrdinary.x)
     (hy : p ∣ map (Int.castRingHom K) minimumTestHOrdinary.y)
     (hz : p ∣ map (Int.castRingHom K) minimumTestHOrdinary.z)
@@ -1679,7 +1683,7 @@ theorem minimum_test_ordinary_no_common_factor {K : Type*} [Field K]
   let ω := f QuadraticAlgebra.omega
   have hω : ω ≠ ω^2 := by
     simpa only [ω, map_pow] using hf.ne
-      (show (QuadraticAlgebra.omega : E) ≠ QuadraticAlgebra.omega^2 by decide)
+      (show (QuadraticAlgebra.omega : MinimumTestFamilyAux_E) ≠ QuadraticAlgebra.omega^2 by decide)
   let σ := minimumOrdinarySubstitutionEquiv ω hω
   have h (proj : Quadruple (MvPolynomial TestVariable K) → MvPolynomial TestVariable K) :=
     congrArg proj (minimum_test_ordinary_over f)

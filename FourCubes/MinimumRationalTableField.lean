@@ -1,26 +1,60 @@
-import FourCubes.MinimumRationalFunctionField
-import FourCubes.MinimumGcdNormalization
-import FourCubes.MinimumQuadraticDescent
-import FourCubes.MinimumBranchDegree
+module
+
+public import FourCubes.MinimumRationalFunctionField
+public import FourCubes.MinimumGcdNormalization
+public import FourCubes.MinimumQuadraticDescent
+public import FourCubes.MinimumBranchDegree
+public import Mathlib.Algebra.Algebra.Rat
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
 open MvPolynomial
 
-private abbrev E := Eisenstein.IntegerRing
-private abbrev K := MinimumRationalEisenstein
-private abbrev B := MvPolynomial TestVariable K
-private abbrev L := FractionRing B
-private abbrev F := MinimumOrdinaryFunctionField
+abbrev RationalTableAux.E := Eisenstein.IntegerRing
+open RationalTableAux
+abbrev RationalTableAux.K := MinimumRationalEisenstein
+abbrev RationalTableAux.B := MvPolynomial TestVariable K
+abbrev RationalTableAux.L := FractionRing B
+abbrev RationalTableAux.F := MinimumOrdinaryFunctionField
 
-private instance : CharZero K := Algebra.charZero_of_charZero ℚ K
+def RationalTableAux.instCharZero : CharZero K := Algebra.charZero_of_charZero ℚ K
+attribute [local instance] RationalTableAux.instCharZero
 
-private noncomputable abbrev j : F →+* L := minimumOrdinaryFieldEmbedding K
-private noncomputable abbrev qinc : MinimumOrdinaryPolynomial →+* F := algebraMap _ _
-private noncomputable abbrev kinc : B →+* L := algebraMap _ _
-private noncomputable abbrev ιK : K →+* L := algebraMap _ _
-private abbrev ωK : K := QuadraticAlgebra.omega
-private noncomputable abbrev ωL : L := ιK ωK
+-- Use the inherited localization algebra consistently in this module.
+-- A generic proof avoids choosing another instance by reducing concrete fields.
+attribute [local instance 2000] OreLocalization.instAlgebra
+
+theorem RationalTableAux.ratTowerOfAlgebras (A D : Type*) [CommSemiring A] [Semiring D]
+    [Algebra ℚ A] [Algebra A D] [Algebra ℚ D] : IsScalarTower ℚ A D :=
+  IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
+
+instance RationalTableAux.ratScalarTower : IsScalarTower ℚ K L := by
+  exact @RationalTableAux.ratTowerOfAlgebras K L _ _ _ _ _
+
+noncomputable def RationalTableAux.ratAlgEquivOfRingEquiv {A D : Type*}
+    [Semiring A] [Semiring D] [Algebra ℚ A] [Algebra ℚ D]
+    (r : A ≃+* D) : A ≃ₐ[ℚ] D :=
+  { r with commutes' := fun c => r.toRingHom.map_rat_algebraMap c }
+
+-- Work over an abstract coefficient field, where the competing special
+-- rational-algebra instance cannot enter elaboration. Only the resulting
+-- ring equivalence crosses the boundary to the concrete rational case.
+noncomputable def RationalTableAux.independentGeneratorsRingEquiv
+    {k D I : Type*} [Field k] [Field D] [Algebra k D]
+    {x : I → D} {T : IntermediateField k D}
+    (hx : AlgebraicIndependent k x)
+    (hT : IntermediateField.adjoin k (Set.range x) = T) :
+    FractionRing (MvPolynomial I k) ≃+* T :=
+  (hx.aevalEquivField.trans (IntermediateField.equivOfEq hT)).toRingEquiv
+
+noncomputable abbrev RationalTableAux.j : F →+* L := minimumOrdinaryFieldEmbedding K
+noncomputable abbrev RationalTableAux.qinc : MinimumOrdinaryPolynomial →+* F := algebraMap _ _
+noncomputable abbrev RationalTableAux.kinc : B →+* L := algebraMap _ _
+noncomputable abbrev RationalTableAux.ιK : K →+* L := algebraMap _ _
+abbrev RationalTableAux.ωK : K := QuadraticAlgebra.omega
+noncomputable abbrev RationalTableAux.ωL : L := ιK ωK
 
 private theorem rational_cast_hom_eq : Rat.castHom K = algebraMap ℚ K := Subsingleton.elim _ _
 
@@ -29,10 +63,10 @@ private theorem omega_relation_K : ωK^2 + ωK + 1 = 0 := by
   have him : (1 : K).im = 0 := rfl
   apply QuadraticAlgebra.ext <;> norm_num [ωK,pow_two,QuadraticAlgebra.omega_mul_omega_eq_mk,hre,him]
 
-private theorem omega_relation_L : ωL^2 + ωL + 1 = 0 := by
+theorem MinimumRationalTableFieldProof_omega_relation_L : ωL^2 + ωL + 1 = 0 := by
   simpa only [map_pow,map_add,map_one,map_zero] using congrArg ιK omega_relation_K
 
-private theorem omega_outside_rational_functions : ωL ∉ Set.range j := by
+theorem MinimumRationalTableFieldProof_omega_outside_rational_functions : ωL ∉ Set.range j := by
   rintro ⟨z,hz⟩
   obtain ⟨a,b,hb,rfl⟩ := IsFractionRing.div_surjective MinimumOrdinaryPolynomial z
   let g := map (σ := TestVariable) (Rat.castHom K)
@@ -49,7 +83,7 @@ private theorem omega_outside_rational_functions : ωL ∉ Set.range j := by
     exact (div_eq_iff hb1).mp hz
   apply hb0
   ext m
-  have him := congrArg (fun p : B => (coeff m p).im) hpoly
+  have him := congrArg (fun p : B => (p.coeff m).im) hpoly
   simpa [g, coeff_C_mul, coeff_map, rational_cast_hom_eq, QuadraticAlgebra.algebraMap_eq,
     QuadraticAlgebra.im_mul, ωK] using him.symm
 
@@ -86,7 +120,7 @@ private theorem canonical_gcd_map {K₁ K₂ : Type*} [Field K₁] [Field K₂]
       fin_cases k <;> simp [minimumLineCoefficients, minimumBasePointValue, eisensteinValue]
     simp only [minimumLinePolynomial, map_add, map_mul, map_sum, map_prod, map_C, map_X, hpoint,hcoeff]
 
-private noncomputable abbrev f : E →+* K := minimumRationalEmbedding.comp (algebraMap E (FractionRing E))
+noncomputable abbrev RationalTableAux.f : E →+* K := minimumRationalEmbedding.comp (algebraMap E (FractionRing E))
 
 private theorem f_omega : f QuadraticAlgebra.omega = ωK := by
   simp [f, ωK, minimumRationalEmbedding_integral, QuadraticAlgebra.omega]
@@ -94,7 +128,7 @@ private theorem f_omega : f QuadraticAlgebra.omega = ωK := by
 private theorem f_injective : Function.Injective f :=
   minimumRationalEmbedding.injective.comp (IsFractionRing.injective E (FractionRing E))
 
-private noncomputable abbrev inc : B →ₐ[K] L := minimumOrdinaryFunctionInclude ωK
+noncomputable abbrev RationalTableAux.inc : B →ₐ[K] L := minimumOrdinaryFunctionInclude ωK
 
 private theorem omega_square_ne : ωK ≠ ωK^2 := by
   intro h
@@ -104,7 +138,7 @@ private theorem omega_square_ne : ωK ≠ ωK^2 := by
 private theorem inc_injective : Function.Injective inc :=
   minimum_ordinary_function_include_injective ωK omega_square_ne
 
-private noncomputable abbrev b (r : Fin 11) (k : Bool) : F :=
+noncomputable abbrev RationalTableAux.b (r : Fin 11) (k : Bool) : F :=
   qinc (minimumTestRationalTable r k)
 
 private theorem gcd_row_image (r : Fin 11) :
@@ -126,23 +160,23 @@ private theorem gcd_row_image (r : Fin 11) :
       kinc (map (algebraMap ℚ K) (coordinatePolynomial true p'))*ωL
   rw [← h, ← hq, hc, mul_comm ωL]
 
-private theorem j_algebraMap (c : ℚ) : j (algebraMap ℚ F c) = ιK (algebraMap ℚ K c) := by
-  change j (qinc (C c)) = _
-  rw [minimum_ordinary_field_embedding_polynomial, map_C, rational_cast_hom_eq]
-  exact (IsScalarTower.toAlgHom K B L).commutes (algebraMap ℚ K c)
+theorem MinimumRationalTableFieldProof_j_algebraMap (c : ℚ) : j (algebraMap ℚ F c) = ιK (algebraMap ℚ K c) := by
+  calc
+    j (algebraMap ℚ F c) = algebraMap ℚ L c := j.map_rat_algebraMap c
+    _ = ιK (algebraMap ℚ K c) := (ιK.map_rat_algebraMap c).symm
 
-private noncomputable def scalarExtension (S : IntermediateField ℚ F) : IntermediateField K L :=
-  (quadraticCoefficientSubfield j ωL omega_relation_L omega_outside_rational_functions
+noncomputable def RationalTableAux.scalarExtension (S : IntermediateField ℚ F) : IntermediateField K L :=
+  (quadraticCoefficientSubfield j ωL MinimumRationalTableFieldProof_omega_relation_L MinimumRationalTableFieldProof_omega_outside_rational_functions
     S.toSubfield).toIntermediateField fun c => by
       refine ⟨algebraMap ℚ F c.re,S.algebraMap_mem _,algebraMap ℚ F c.im,S.algebraMap_mem _,?_⟩
-      rw [j_algebraMap,j_algebraMap, ← map_mul, ← map_add]
+      rw [MinimumRationalTableFieldProof_j_algebraMap,MinimumRationalTableFieldProof_j_algebraMap, ← map_mul, ← map_add]
       congr 1
       simpa [ωK,Algebra.smul_def] using
         (QuadraticAlgebra.mk_eq_add_smul_omega (a := (-1 : ℚ)) (b := (-1 : ℚ)) c.re c.im)
 
 private theorem mem_scalarExtension (S : IntermediateField ℚ F) (a b : F) :
     j a+j b*ωL ∈ scalarExtension S ↔ a ∈ S ∧ b ∈ S :=
-  mem_quadratic_coefficient_subfield j ωL omega_relation_L omega_outside_rational_functions
+  mem_quadratic_coefficient_subfield j ωL MinimumRationalTableFieldProof_omega_relation_L MinimumRationalTableFieldProof_omega_outside_rational_functions
     S.toSubfield a b
 
 private theorem scalarExtension_mem_image (S : IntermediateField ℚ F) (a : F) :
@@ -150,8 +184,8 @@ private theorem scalarExtension_mem_image (S : IntermediateField ℚ F) (a : F) 
   simpa only [map_zero,zero_mul,add_zero,S.zero_mem,and_true] using
     mem_scalarExtension S a 0
 
-private noncomputable abbrev e (i : Fin 6) : F := qinc (X (.inl i))
-private noncomputable abbrev y (i : Fin 6) : F := qinc (X (.inr (.inl i)))
+noncomputable abbrev RationalTableAux.e (i : Fin 6) : F := qinc (X (.inl i))
+noncomputable abbrev RationalTableAux.y (i : Fin 6) : F := qinc (X (.inr (.inl i)))
 
 private theorem j_X (i : TestVariable) : j (qinc (X i)) = kinc (X i) := by
   rw [minimum_ordinary_field_embedding_polynomial,map_X]
@@ -261,7 +295,7 @@ noncomputable def minimumOrdinaryCoordinates : TestVariable → F
   | .inr (.inl i) => y i
   | .inr (.inr k) => minimumOrdinaryShiftedCoordinate k
 
-private noncomputable def conjugateCoordinates : TestVariable → L
+noncomputable def RationalTableAux.conjugateCoordinates : TestVariable → L
   | .inl i => inc (X (.inl i))
   | .inr (.inl i) => inc (X (.inr (.inl i)))
   | .inr (.inr k) => minimumShiftedCoordinate ωK inc k
@@ -315,9 +349,9 @@ private theorem ordinary_coordinates_independent_over_eisenstein :
   exact algebraicIndependent_iff_injective_aeval.mpr
     (Function.Injective.of_comp_right (f := aeval w) (g := α) h hα)
 
-private noncomputable def rationalFunctionAlgEmbedding : F →ₐ[ℚ] L where
+noncomputable def RationalTableAux.rationalFunctionAlgEmbedding : F →ₐ[ℚ] L where
   toRingHom := j
-  commutes' c := (j_algebraMap c).trans (IsScalarTower.algebraMap_apply ℚ K L c).symm
+  commutes' c := (MinimumRationalTableFieldProof_j_algebraMap c).trans (IsScalarTower.algebraMap_apply ℚ K L c).symm
 
 theorem minimum_ordinary_coordinates_independent : AlgebraicIndependent ℚ minimumOrdinaryCoordinates :=
   (ordinary_coordinates_independent_over_eisenstein.restrictScalars
@@ -414,7 +448,8 @@ noncomputable def minimum_rational_table_nine_variables :
     FractionRing (MvPolynomial (Fin 6 ⊕ Fin 3) ℚ) ≃ₐ[ℚ] minimumRationalTableField := by
   obtain ⟨hi,heq,_⟩ := minimum_rational_table_pure_extension_data
   have h := hi.comp Sum.inr Sum.inr_injective
-  exact h.aevalEquivField.trans (IntermediateField.equivOfEq heq)
+  let r := RationalTableAux.independentGeneratorsRingEquiv h heq
+  exact @RationalTableAux.ratAlgEquivOfRingEquiv _ _ _ _ _ _ r
 
 /-- The ordinary ambient function field is a rational function field in
 the six remaining variables over the actual rational table field. -/
@@ -458,7 +493,7 @@ theorem minimum_rational_table_pullback_clear_denominators
       (IsFractionRing.injective MinimumOrdinaryPolynomial F) Q, hmap,Polynomial.natDegree_C_mul hd']
     exact hfd
 
-private noncomputable abbrev eisensteinTableField :=
+noncomputable abbrev RationalTableAux.eisensteinTableField :=
   IntermediateField.adjoin K (Set.range (inc ∘ minimumTestCanonicalGcd f))
 
 private theorem rational_table_mem_eisenstein_table (z : F) (hz : z ∈ minimumRationalTableField) :
@@ -535,7 +570,8 @@ theorem minimum_rational_table_inverse_requires_eleven_coordinates {n : ℕ}
       · intro c
         change inc (aeval g (map (Rat.castHom K) (C c))) = j (qinc (aeval inverse (C c)))
         rw [map_C,aeval_C,aeval_C,rational_cast_hom_eq,inc.commutes]
-        exact (j_algebraMap c).symm
+        rw [qinc.map_rat_algebraMap]
+        exact (MinimumRationalTableFieldProof_j_algebraMap c).symm
       · intro i
         change inc (aeval g (map (Rat.castHom K) (X i))) = j (qinc (aeval inverse (X i)))
         rw [map_X,aeval_X,aeval_X,hg]

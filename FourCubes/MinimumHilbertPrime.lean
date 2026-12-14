@@ -1,5 +1,9 @@
-import FourCubes.MinimumStatementBridge
-import POLY.Irreducibility.PrimitiveResidue
+module
+
+public import FourCubes.MinimumStatementBridge
+public import POLY.Irreducibility.PrimitiveResidue
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

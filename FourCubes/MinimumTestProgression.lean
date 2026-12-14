@@ -1,5 +1,9 @@
-import FourCubes.MinimumPoleProgression
-import FourCubes.MinimumTestFunctionField
+module
+
+public import FourCubes.MinimumPoleProgression
+public import FourCubes.MinimumTestFunctionField
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

@@ -1,11 +1,17 @@
-import FourCubes.MinimumBranchDenominator
-import FourCubes.MinimumTestProgression
-import Mathlib.Algebra.MvPolynomial.SchwartzZippel
-import Mathlib.Data.Int.Interval
-import Mathlib.Algebra.Order.Archimedean.Basic
+module
+
+public import FourCubes.MinimumBranchDenominator
+public import FourCubes.MinimumTestProgression
+public import Mathlib.Algebra.MvPolynomial.SchwartzZippel
+public import Mathlib.Data.Int.Interval
+public import Mathlib.Algebra.Order.Archimedean.Basic
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum
+
+attribute [local instance 2000] OreLocalization.instAlgebra
 
 open MvPolynomial
 

@@ -4,7 +4,7 @@ public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
-public section
+@[expose] public section
 
 namespace IntegerBoxSieve
 
@@ -168,7 +168,7 @@ theorem exists_shear_constant_leadingCoeff {n : ℕ}
     intro h
     have hcoeff : g.coeff m = f.coeff m := by
       simp [g,coeff_homogeneousComponent,show m.degree = f.totalDegree from he]
-    rw [h,coeff_zero] at hcoeff
+    rw [h,MvPolynomial.coeff_zero] at hcoeff
     exact (mem_support_iff.mp hm) hcoeff.symm
   let step : Fin (n+1) → MvPolynomial (Fin n) ℤ := Fin.cases 1 X
   let G : MvPolynomial (Fin n) ℤ := eval₂Hom C step g

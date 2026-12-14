@@ -1,6 +1,10 @@
-import FourCubes.Forward
-import Mathlib.Data.Int.ModEq
-import Mathlib.Tactic.LinearCombination
+module
+
+public import FourCubes.Forward
+public import Mathlib.Data.Int.ModEq
+public import Mathlib.Tactic.LinearCombination
+
+@[expose] public section
 
 namespace FourCubes
 namespace Recovery

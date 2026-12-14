@@ -1,19 +1,23 @@
-import FourCubes.MinimumDensity
-import Mathlib.RingTheory.Polynomial.GaussLemma
-import Mathlib.RingTheory.Polynomial.IntegralNormalization
+module
+
+public import FourCubes.MinimumDensity
+public import Mathlib.RingTheory.Polynomial.GaussLemma
+public import Mathlib.RingTheory.Polynomial.IntegralNormalization
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
 open Polynomial
 
-private theorem scaleRoots_eval_div {K : Type*} [Field K] {a : K} (ha : a ≠ 0)
+theorem MinimumHilbertNormalizationProof_scaleRoots_eval_div {K : Type*} [Field K] {a : K} (ha : a ≠ 0)
     (p : K[X]) (z : K) :
     (p.scaleRoots a).eval z = a^p.natDegree * p.eval (z/a) := by
   have h := scaleRoots_eval_mul p (z/a) a
   rw [mul_div_cancel₀ _ ha] at h
   exact h
 
-private noncomputable def scaleRootsMulEquiv {K : Type*} [Field K] [Infinite K]
+noncomputable def MinimumHilbertNormalizationAux_scaleRootsMulEquiv {K : Type*} [Field K] [Infinite K]
     (a : K) (ha : a ≠ 0) : K[X] ≃* K[X] where
   toFun p := p.scaleRoots a
   invFun p := p.scaleRoots a⁻¹
@@ -32,7 +36,7 @@ private noncomputable def scaleRootsMulEquiv {K : Type*} [Field K] [Infinite K]
     · simp [hq]
     apply Polynomial.funext
     intro x
-    simp only [scaleRoots_eval_div ha,eval_mul,natDegree_mul' (mul_ne_zero (leadingCoeff_ne_zero.mpr hp) (leadingCoeff_ne_zero.mpr hq)),pow_add]
+    simp only [MinimumHilbertNormalizationProof_scaleRoots_eval_div ha,eval_mul,natDegree_mul' (mul_ne_zero (leadingCoeff_ne_zero.mpr hp) (leadingCoeff_ne_zero.mpr hq)),pow_add]
     ac_rfl
 
 /-- A polynomial irreducible over the rational function field can be
@@ -61,7 +65,7 @@ theorem normalize_hilbert_polynomial (Q : Polynomial MinimumOrdinaryPolynomial)
     have hu : IsUnit (C (f Q.leadingCoeff)) := hfc.isUnit.map C
     rw [← irreducible_mul_isUnit hu,← map_C,← Polynomial.map_mul,
       integralNormalization_mul_C_leadingCoeff,map_scaleRoots _ _ _ hfc]
-    exact hQ.map (scaleRootsMulEquiv _ hfc)
+    exact hQ.map (MinimumHilbertNormalizationAux_scaleRootsMulEquiv _ hfc)
   exact ⟨hmon,hmon.irreducible_iff_irreducible_map_fraction_map.mpr hirK,
     natDegree_integralNormalization, fun s z hz => ⟨(MvPolynomial.eval s) Q.leadingCoeff * z, by
       rw [eval_map,integralNormalization_eval₂_leadingCoeff_mul (by omega),← eval_map,hz,mul_zero]⟩⟩

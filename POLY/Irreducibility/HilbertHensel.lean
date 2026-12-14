@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Polynomial.Identities
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
-import Mathlib.Algebra.Polynomial.Div
-import Mathlib.Algebra.Polynomial.Monomial
-import Mathlib.RingTheory.Ideal.IsPrimary
+public import Mathlib.Algebra.Polynomial.Div
+public import Mathlib.Algebra.Polynomial.Monomial
+public import Mathlib.RingTheory.Ideal.IsPrimary
 
 /-!
 # Hensel lifting along a parameter
@@ -39,7 +39,7 @@ has its determinant in that ideal.
 * `POLY.Matrix.det_mem_of_forall_sub_sum_mem`: the determinant criterion.
 -/
 
-public section
+@[expose] public section
 
 open Polynomial
 open scoped Matrix

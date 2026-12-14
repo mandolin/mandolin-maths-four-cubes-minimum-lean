@@ -1,6 +1,10 @@
-import Mathlib.Data.Nat.ChineseRemainder
-import Mathlib.Data.Int.ModEq
-import Mathlib.Tactic.Ring
+module
+
+public import Mathlib.Data.Nat.ChineseRemainder
+public import Mathlib.Data.Int.ModEq
+public import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

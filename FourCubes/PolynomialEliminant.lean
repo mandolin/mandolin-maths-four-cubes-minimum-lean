@@ -4,7 +4,7 @@ public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.Polynomial.GaussLemma
 public import Mathlib.Algebra.Polynomial.FieldDivision
 
-public section
+@[expose] public section
 
 namespace IntegerBoxSieve
 

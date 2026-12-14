@@ -1,6 +1,10 @@
-import FourCubes.MinimumPairSumContent
-import FourCubes.MinimumCoverGcd
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
+module
+
+public import FourCubes.MinimumPairSumContent
+public import FourCubes.MinimumCoverGcd
+public import Mathlib.RingTheory.Polynomial.UniqueFactorization
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum
@@ -59,38 +63,38 @@ theorem associated_norm_of_relPrime_fraction {R : Type*} [CommRing R] [IsDomain 
 
 open MvPolynomial
 
-private abbrev K := MinimumRationalEisenstein
+abbrev MinimumPolynomialNormAux_K := MinimumRationalEisenstein
 
-private noncomputable def eisensteinConjugation (σ : Type*) :
-    MvPolynomial σ K ≃+* MvPolynomial σ K :=
-  mapEquiv σ (starRingAut (R := K))
+noncomputable def MinimumPolynomialNormAux_eisensteinConjugation (σ : Type*) :
+    MvPolynomial σ MinimumPolynomialNormAux_K ≃+* MvPolynomial σ MinimumPolynomialNormAux_K :=
+  mapEquiv σ (starRingAut (R := MinimumPolynomialNormAux_K))
 
 private theorem eisenstein_conjugation_involutive {σ : Type*} :
-    Function.Involutive (eisensteinConjugation σ) := by
+    Function.Involutive (MinimumPolynomialNormAux_eisensteinConjugation σ) := by
   intro p
   apply MvPolynomial.ext
   intro m
-  simp only [eisensteinConjugation,mapEquiv_apply,coeff_map]
+  simp only [MinimumPolynomialNormAux_eisensteinConjugation,mapEquiv_apply,coeff_map]
   exact star_star _
 
-private noncomputable abbrev extendRationalCoefficients {σ : Type*} :
-    MvPolynomial σ ℚ →+* MvPolynomial σ K :=
-  map (algebraMap ℚ K)
+noncomputable abbrev MinimumPolynomialNormAux_extendRationalCoefficients {σ : Type*} :
+    MvPolynomial σ ℚ →+* MvPolynomial σ MinimumPolynomialNormAux_K :=
+  map (algebraMap ℚ MinimumPolynomialNormAux_K)
 
 private theorem extend_rational_coefficients_injective {σ : Type*} :
-    Function.Injective (extendRationalCoefficients (σ := σ)) :=
-  map_injective _ (algebraMap ℚ K).injective
+    Function.Injective (MinimumPolynomialNormAux_extendRationalCoefficients (σ := σ)) :=
+  map_injective _ (algebraMap ℚ MinimumPolynomialNormAux_K).injective
 
 private theorem eisenstein_conjugation_extends_rational {σ : Type*} (p : MvPolynomial σ ℚ) :
-    eisensteinConjugation σ (extendRationalCoefficients p) = extendRationalCoefficients p := by
+    MinimumPolynomialNormAux_eisensteinConjugation σ (MinimumPolynomialNormAux_extendRationalCoefficients p) = MinimumPolynomialNormAux_extendRationalCoefficients p := by
   apply MvPolynomial.ext
   intro m
-  simp only [eisensteinConjugation,mapEquiv_apply,extendRationalCoefficients,coeff_map]
-  change star (algebraMap ℚ K _) = algebraMap ℚ K _
+  simp only [MinimumPolynomialNormAux_eisensteinConjugation,mapEquiv_apply,MinimumPolynomialNormAux_extendRationalCoefficients,coeff_map]
+  change star (algebraMap ℚ MinimumPolynomialNormAux_K _) = algebraMap ℚ MinimumPolynomialNormAux_K _
   apply QuadraticAlgebra.ext <;> simp
 
-private theorem rational_of_fixed_eisenstein_coefficient {c : K} (hc : star c = c) :
-    algebraMap ℚ K c.re = c := by
+private theorem rational_of_fixed_eisenstein_coefficient {c : MinimumPolynomialNormAux_K} (hc : star c = c) :
+    algebraMap ℚ MinimumPolynomialNormAux_K c.re = c := by
   apply QuadraticAlgebra.ext
   · rfl
   · have h := congrArg QuadraticAlgebra.im hc
@@ -98,81 +102,81 @@ private theorem rational_of_fixed_eisenstein_coefficient {c : K} (hc : star c = 
     change 0 = c.im
     linarith
 
-private theorem rational_of_fixed_eisenstein_polynomial {σ : Type*} {p : MvPolynomial σ K}
-    (hp : eisensteinConjugation σ p = p) :
-    ∃ q : MvPolynomial σ ℚ, extendRationalCoefficients q = p := by
+private theorem rational_of_fixed_eisenstein_polynomial {σ : Type*} {p : MvPolynomial σ MinimumPolynomialNormAux_K}
+    (hp : MinimumPolynomialNormAux_eisensteinConjugation σ p = p) :
+    ∃ q : MvPolynomial σ ℚ, MinimumPolynomialNormAux_extendRationalCoefficients q = p := by
   classical
   refine ⟨coordinatePolynomial false p,?_⟩
   unfold coordinatePolynomial
-  simp only [extendRationalCoefficients,map_sum,map_monomial]
+  simp only [MinimumPolynomialNormAux_extendRationalCoefficients,map_sum,map_monomial]
   conv_rhs => rw [p.as_sum]
   apply Finset.sum_congr rfl
   intro m _
   congr 1
   apply rational_of_fixed_eisenstein_coefficient
-  have hm := congrArg (fun q : MvPolynomial σ K => q.coeff m) hp
-  simpa [eisensteinConjugation,coeff_map] using hm
+  have hm := congrArg (fun q : MvPolynomial σ MinimumPolynomialNormAux_K => q.coeff m) hp
+  simpa [MinimumPolynomialNormAux_eisensteinConjugation,coeff_map] using hm
 
-private theorem rational_norm_polynomial {σ : Type*} (p : MvPolynomial σ K) :
-    ∃ q : MvPolynomial σ ℚ, extendRationalCoefficients q = p*eisensteinConjugation σ p := by
+private theorem rational_norm_polynomial {σ : Type*} (p : MvPolynomial σ MinimumPolynomialNormAux_K) :
+    ∃ q : MvPolynomial σ ℚ, MinimumPolynomialNormAux_extendRationalCoefficients q = p*MinimumPolynomialNormAux_eisensteinConjugation σ p := by
   apply rational_of_fixed_eisenstein_polynomial
   rw [map_mul,eisenstein_conjugation_involutive p,mul_comm]
 
 private theorem rational_relPrime_extends_eisenstein {σ : Type*} {a c : MvPolynomial σ ℚ}
-    (hac : IsRelPrime a c) : IsRelPrime (extendRationalCoefficients a) (extendRationalCoefficients c) := by
+    (hac : IsRelPrime a c) : IsRelPrime (MinimumPolynomialNormAux_extendRationalCoefficients a) (MinimumPolynomialNormAux_extendRationalCoefficients c) := by
   intro p hpa hpc
   obtain ⟨d,hd⟩ := rational_norm_polynomial p
-  have hdiv (v : MvPolynomial σ ℚ) (hv : p ∣ extendRationalCoefficients v) : d ∣ v^2 := by
+  have hdiv (v : MvPolynomial σ ℚ) (hv : p ∣ MinimumPolynomialNormAux_extendRationalCoefficients v) : d ∣ v^2 := by
     obtain ⟨q,hq⟩ := hv
     obtain ⟨e,he⟩ := rational_norm_polynomial q
     refine ⟨e,extend_rational_coefficients_injective ?_⟩
-    have h := congrArg (fun z => z*eisensteinConjugation σ z) hq
+    have h := congrArg (fun z => z*MinimumPolynomialNormAux_eisensteinConjugation σ z) hq
     rw [eisenstein_conjugation_extends_rational,map_mul] at h
     rw [map_pow,map_mul,hd,he,pow_two]
     exact h.trans (by ring)
   have hu := (hac.pow_left.pow_right : IsRelPrime (a^2) (c^2)) (hdiv a hpa) (hdiv c hpc)
-  have hu' := hu.map extendRationalCoefficients
+  have hu' := hu.map MinimumPolynomialNormAux_extendRationalCoefficients
   rw [hd] at hu'
   exact isUnit_of_dvd_unit (dvd_mul_right _ _) hu'
 
-private noncomputable def eisensteinLinearForm {σ : Type*} (x y : MvPolynomial σ ℚ) :
-    MvPolynomial σ K :=
-  extendRationalCoefficients x + C (QuadraticAlgebra.omega : K)*extendRationalCoefficients y
+noncomputable def MinimumPolynomialNormAux_eisensteinLinearForm {σ : Type*} (x y : MvPolynomial σ ℚ) :
+    MvPolynomial σ MinimumPolynomialNormAux_K :=
+  MinimumPolynomialNormAux_extendRationalCoefficients x + C (QuadraticAlgebra.omega : MinimumPolynomialNormAux_K)*MinimumPolynomialNormAux_extendRationalCoefficients y
 
 private theorem eisenstein_linear_form_ne_zero {σ : Type*} {x y : MvPolynomial σ ℚ} (h : x+y ≠ 0) :
-    eisensteinLinearForm x y ≠ 0 := by
+    MinimumPolynomialNormAux_eisensteinLinearForm x y ≠ 0 := by
   intro hz
   have hy : y = 0 := by
     ext m
-    have hm := congrArg (fun p : MvPolynomial σ K => (p.coeff m).im) hz
-    simpa [eisensteinLinearForm,extendRationalCoefficients,coeff_C_mul,coeff_map,
+    have hm := congrArg (fun p : MvPolynomial σ MinimumPolynomialNormAux_K => (p.coeff m).im) hz
+    simpa [MinimumPolynomialNormAux_eisensteinLinearForm,MinimumPolynomialNormAux_extendRationalCoefficients,coeff_C_mul,coeff_map,
       QuadraticAlgebra.algebraMap_eq,QuadraticAlgebra.omega,QuadraticAlgebra.im_mul] using hm
   have hx : x = 0 := by
     apply extend_rational_coefficients_injective
-    simpa [eisensteinLinearForm,hy] using hz
+    simpa [MinimumPolynomialNormAux_eisensteinLinearForm,hy] using hz
   exact h (by simp [hx,hy])
 
 private theorem eisenstein_linear_form_norm {σ : Type*} (x y : MvPolynomial σ ℚ) :
-    eisensteinLinearForm x y * eisensteinConjugation σ (eisensteinLinearForm x y) =
-      extendRationalCoefficients (x^2-x*y+y^2) := by
-  let ω : K := QuadraticAlgebra.omega
-  have hsum : C ω + C (star ω) = (-1 : MvPolynomial σ K) := by
+    MinimumPolynomialNormAux_eisensteinLinearForm x y * MinimumPolynomialNormAux_eisensteinConjugation σ (MinimumPolynomialNormAux_eisensteinLinearForm x y) =
+      MinimumPolynomialNormAux_extendRationalCoefficients (x^2-x*y+y^2) := by
+  let ω : MinimumPolynomialNormAux_K := QuadraticAlgebra.omega
+  have hsum : C ω + C (star ω) = (-1 : MvPolynomial σ MinimumPolynomialNormAux_K) := by
     rw [← C_add]
     have hw : ω + star ω = -1 := by
       apply QuadraticAlgebra.ext <;> norm_num [ω,QuadraticAlgebra.omega,QuadraticAlgebra.re_one,QuadraticAlgebra.im_one]
     rw [hw,map_neg,map_one]
-  have hmul : C ω * C (star ω) = (1 : MvPolynomial σ K) := by
+  have hmul : C ω * C (star ω) = (1 : MvPolynomial σ MinimumPolynomialNormAux_K) := by
     rw [← C_mul]
     have hw : ω * star ω = 1 := by
       apply QuadraticAlgebra.ext <;> norm_num [ω,QuadraticAlgebra.omega,QuadraticAlgebra.re_one,QuadraticAlgebra.im_one]
     rw [hw,map_one]
-  have hC : eisensteinConjugation σ (C ω) = C (star ω) := by simp [eisensteinConjugation]
-  change (extendRationalCoefficients x + C ω*extendRationalCoefficients y) *
-      eisensteinConjugation σ (extendRationalCoefficients x + C ω*extendRationalCoefficients y) = _
+  have hC : MinimumPolynomialNormAux_eisensteinConjugation σ (C ω) = C (star ω) := by simp [MinimumPolynomialNormAux_eisensteinConjugation]
+  change (MinimumPolynomialNormAux_extendRationalCoefficients x + C ω*MinimumPolynomialNormAux_extendRationalCoefficients y) *
+      MinimumPolynomialNormAux_eisensteinConjugation σ (MinimumPolynomialNormAux_extendRationalCoefficients x + C ω*MinimumPolynomialNormAux_extendRationalCoefficients y) = _
   rw [map_add,map_mul,hC,eisenstein_conjugation_extends_rational,eisenstein_conjugation_extends_rational,
     map_add,map_sub,map_pow,map_mul,map_pow]
-  linear_combination (extendRationalCoefficients x * extendRationalCoefficients y)*hsum +
-    (extendRationalCoefficients y)^2*hmul
+  linear_combination (MinimumPolynomialNormAux_extendRationalCoefficients x * MinimumPolynomialNormAux_extendRationalCoefficients y)*hsum +
+    (MinimumPolynomialNormAux_extendRationalCoefficients y)^2*hmul
 
 /-- The relatively prime reduced pair sum in §5.2 is, up to a nonzero
 rational constant, the norm of a polynomial with Eisenstein coefficients. -/
@@ -180,15 +184,15 @@ theorem reduced_pair_sum_polynomial_norm {σ : Type*} {x y z w g a c : MvPolynom
     (hg : g ≠ 0) (ha : a ≠ 0) (hc : c ≠ 0) (hac : IsRelPrime a c)
     (hcube : x^3+y^3+z^3+w^3 = 0)
     (hleft : x+y = g*a) (hright : z+w = -(g*c)) :
-    ∃ k : ℚ, k ≠ 0 ∧ ∃ R : MvPolynomial σ K,
-      extendRationalCoefficients a = C (algebraMap ℚ K k) * (R*eisensteinConjugation σ R) := by
-  let B := MvPolynomial σ K
+    ∃ k : ℚ, k ≠ 0 ∧ ∃ R : MvPolynomial σ MinimumPolynomialNormAux_K,
+      MinimumPolynomialNormAux_extendRationalCoefficients a = C (algebraMap ℚ MinimumPolynomialNormAux_K k) * (R*MinimumPolynomialNormAux_eisensteinConjugation σ R) := by
+  let B := MvPolynomial σ MinimumPolynomialNormAux_K
   letI : GCDMonoid B := UniqueFactorizationMonoid.toGCDMonoid _
-  let f := extendRationalCoefficients (σ := σ)
-  let τ := eisensteinConjugation σ
-  have he : f a * (eisensteinLinearForm x y * τ (eisensteinLinearForm x y)) =
-      f c * (eisensteinLinearForm z w * τ (eisensteinLinearForm z w)) := by
-    rw [show τ = eisensteinConjugation σ from rfl,eisenstein_linear_form_norm,eisenstein_linear_form_norm]
+  let f := MinimumPolynomialNormAux_extendRationalCoefficients (σ := σ)
+  let τ := MinimumPolynomialNormAux_eisensteinConjugation σ
+  have he : f a * (MinimumPolynomialNormAux_eisensteinLinearForm x y * τ (MinimumPolynomialNormAux_eisensteinLinearForm x y)) =
+      f c * (MinimumPolynomialNormAux_eisensteinLinearForm z w * τ (MinimumPolynomialNormAux_eisensteinLinearForm z w)) := by
+    rw [show τ = MinimumPolynomialNormAux_eisensteinConjugation σ from rfl,eisenstein_linear_form_norm,eisenstein_linear_form_norm]
     simpa only [map_mul] using congrArg f (reduced_pair_sum_norm_identity hg hcube hleft hright)
   obtain ⟨R,u,hu⟩ := associated_norm_of_relPrime_fraction τ eisenstein_conjugation_involutive
     (rational_relPrime_extends_eisenstein hac)
@@ -203,14 +207,14 @@ theorem reduced_pair_sum_polynomial_norm {σ : Type*} {x y z w g a c : MvPolynom
   have hkfix : star k = k := by
     have h := congrArg τ hu
     rw [map_mul,hnorm,eisenstein_conjugation_extends_rational] at h
-    have hC : τ (C k) = C (star k) := by simp [τ,eisensteinConjugation]
+    have hC : τ (C k) = C (star k) := by simp [τ,MinimumPolynomialNormAux_eisensteinConjugation]
     rw [hC,← hu] at h
-    exact C_injective σ K (mul_right_cancel₀ hR h)
+    exact C_injective σ MinimumPolynomialNormAux_K (mul_right_cancel₀ hR h)
   refine ⟨k.re,?_,R,?_⟩
   · intro h
     apply hk.ne_zero
     rw [← rational_of_fixed_eisenstein_coefficient hkfix,h,map_zero]
-  · exact ((congrArg (fun t : K => C t * (R*τ R))
+  · exact ((congrArg (fun t : MinimumPolynomialNormAux_K => C t * (R*τ R))
       (rational_of_fixed_eisenstein_coefficient hkfix)).trans hu).symm
 
 
@@ -224,9 +228,9 @@ theorem reduced_pair_sum_rational_norm {σ : Type*} {x y z w g a c : MvPolynomia
   obtain ⟨k,hk,R,hR⟩ := reduced_pair_sum_polynomial_norm hg ha hc hac hcube hleft hright
   let A := coordinatePolynomial false R
   let B := coordinatePolynomial true R
-  have hcoord : eisensteinLinearForm A B = R := by
+  have hcoord : MinimumPolynomialNormAux_eisensteinLinearForm A B = R := by
     classical
-    simp only [A,B,eisensteinLinearForm,extendRationalCoefficients,coordinatePolynomial,map_sum,
+    simp only [A,B,MinimumPolynomialNormAux_eisensteinLinearForm,MinimumPolynomialNormAux_extendRationalCoefficients,coordinatePolynomial,map_sum,
       map_monomial,Finset.mul_sum,C_mul_monomial,← Finset.sum_add_distrib,← map_add]
     conv_rhs => rw [R.as_sum]
     apply Finset.sum_congr rfl
@@ -234,8 +238,8 @@ theorem reduced_pair_sum_rational_norm {σ : Type*} {x y z w g a c : MvPolynomia
     congr 1
     have h := QuadraticAlgebra.mk_eq_add_smul_omega (a := (-1 : ℚ)) (b := (-1 : ℚ))
       (R.coeff m).re (R.coeff m).im
-    change algebraMap ℚ K (R.coeff m).re +
-      QuadraticAlgebra.omega * algebraMap ℚ K (R.coeff m).im = R.coeff m
+    change algebraMap ℚ MinimumPolynomialNormAux_K (R.coeff m).re +
+      QuadraticAlgebra.omega * algebraMap ℚ MinimumPolynomialNormAux_K (R.coeff m).im = R.coeff m
     rw [mul_comm QuadraticAlgebra.omega]
     simpa only [Algebra.smul_def] using h.symm
   refine ⟨k,hk,A,B,extend_rational_coefficients_injective ?_⟩

@@ -7,15 +7,16 @@ Adapted for the Prove2Me environment on Lean 4.33.1.
 module
 
 public import Mathlib.NumberTheory.NumberField.House
+public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import POLY.Irreducibility.HilbertHensel
 
-import POLY.Irreducibility.HilbertResolvent
+public import POLY.Irreducibility.HilbertResolvent
 
-import Mathlib.Analysis.Polynomial.CauchyBound
-import Mathlib.Combinatorics.Pigeonhole
-import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import Mathlib.Analysis.Polynomial.CauchyBound
+public import Mathlib.Combinatorics.Pigeonhole
+public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 /-!
 # Hilbert's irreducibility theorem: the `𝔭`-adic argument
@@ -62,7 +63,7 @@ of `G` in `K[t]`.
   (2000), Section 1.9, Lemma 2, p. 77 (the resolvent reduction).
 -/
 
-public section
+@[expose] public section
 
 open Polynomial NumberField
 
@@ -164,7 +165,7 @@ theorem house_det_le {n : Type*} [Fintype n] [DecidableEq n] (M : Matrix n n K) 
         refine Finset.sum_le_sum fun σ _ ↦ ?_
         rw [house_units_zsmul]
         exact (house_finsetProd_le _ _).trans
-          (Finset.prod_le_prod (fun _ _ ↦ house_nonneg _) fun j _ ↦ hb _ _)
+          (Finset.prod_le_prod₀ (fun _ _ ↦ house_nonneg _) fun j _ ↦ hb _ _)
     _ = _ := by simp [Fintype.card_perm]
 
 /-- The absolute value of the norm of an algebraic number is at most its house to the power of

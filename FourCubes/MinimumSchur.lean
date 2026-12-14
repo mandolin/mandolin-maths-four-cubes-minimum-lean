@@ -1,6 +1,10 @@
-import FourCubes.MinimumInverse
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Tactic.Ring
+module
+
+public import FourCubes.MinimumInverse
+public import Mathlib.Data.Nat.Prime.Basic
+public import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 /-! Arithmetic certificates for the Schur replacement of the prime-selection
 step in Section 4. -/

@@ -4,7 +4,7 @@ public import FourCubes.PolynomialEliminant
 public import FourCubes.PolynomialShear
 public import Mathlib.RingTheory.Polynomial.UniqueFactorization
 
-public section
+@[expose] public section
 
 namespace IntegerBoxSieve
 

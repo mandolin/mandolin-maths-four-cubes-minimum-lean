@@ -1,28 +1,29 @@
-name = "four-cubes"
-defaultTargets = ["FourCubes", "Prove2MeUpstreamAudit"]
+name = "four-cubes-minimum-palomar"
+defaultTargets = ["FourCubes", "Solution"]
 
 [[require]]
 name = "mathlib"
-git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "0df444a360eaa60ab8c11dca51a86af692955474"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "074063781836922cb02701cd12943c9f51731afa"
+
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti"
+rev = "1f9b4414105d86e487a4ac4c3d3397076a44d0d2"
 
 [[lean_lib]]
 name = "FourCubes"
 
 [[lean_lib]]
-name = "Definitions"
-
-[[lean_lib]]
-name = "Theorems"
+name = "POLY"
 
 [[lean_lib]]
 name = "ChebotarevBridge"
 
 [[lean_lib]]
-name = "POLY"
+name = "Challenge"
+roots = ["Challenge"]
 
 [[lean_lib]]
-name = "TauCeti"
-
-[[lean_lib]]
-name = "Prove2MeUpstreamAudit"
+name = "Solution"
+roots = ["Solution"]

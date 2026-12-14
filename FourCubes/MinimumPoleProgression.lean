@@ -1,5 +1,9 @@
-import FourCubes.MinimumPoleResidue
-import Mathlib.Data.Nat.Prime.Basic
+module
+
+public import FourCubes.MinimumPoleResidue
+public import Mathlib.Data.Nat.Prime.Basic
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum

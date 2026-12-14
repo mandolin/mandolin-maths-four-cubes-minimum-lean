@@ -7,7 +7,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Ring
 public import Mathlib.Data.Nat.ChineseRemainder
 
-public section
+@[expose] public section
 
 namespace IntegerBoxSieve
 

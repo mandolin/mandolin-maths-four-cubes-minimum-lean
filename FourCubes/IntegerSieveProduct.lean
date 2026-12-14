@@ -9,7 +9,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Ring
 
-public section
+@[expose] public section
 
 namespace IntegerBoxSieve
 
@@ -105,7 +105,7 @@ theorem uniform_product_lower_bound (w : ℕ → ℚ) (hw : ∀ p, 0 < w p ∧ w
   have hA : A ⊆ head := fun _ hp => Finset.mem_range.mpr (by have := (Finset.mem_filter.mp hp).2; omega)
   have hT (p : ℕ) (hp : p ∈ T) : B < p := lt_of_not_ge (Finset.mem_filter.mp hp).2
   have hheadle : (∏ p ∈ head, w p) ≤ ∏ p ∈ A, w p :=
-    Finset.prod_le_prod_of_subset_of_le_one hA (fun p _ => (hw p).1.le) (fun p _ _ => (hw p).2)
+    Finset.prod_le_prod_of_subset_of_le_one₀ hA (fun p _ => (hw p).1.le) (fun p _ _ => (hw p).2)
   have hs : ∑ p ∈ T, (1-w p) ≤ 1/2 := by
     calc
       _ ≤ ∑ p ∈ T, C*((1 : ℚ)/(p : ℚ)^2) := Finset.sum_le_sum (fun p hp => by

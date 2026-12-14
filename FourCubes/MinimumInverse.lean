@@ -1,9 +1,13 @@
-import Mathlib.Data.Int.ModEq
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.MvPolynomial.Funext
-import Mathlib.RingTheory.Nullstellensatz
-import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
+module
+
+public import Mathlib.Data.Int.ModEq
+public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.Algebra.MvPolynomial.Funext
+public import Mathlib.RingTheory.Nullstellensatz
+public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.Polynomial.UniqueFactorization
+
+@[expose] public section
 
 /-! The integral-preimage obstruction in Section 4, once the residue
 witnesses at the poles have been constructed. -/

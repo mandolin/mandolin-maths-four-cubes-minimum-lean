@@ -4,15 +4,19 @@ Released under Apache 2.0 license as described in the file third-party/TauCeti-L
 Authors: Bastiaan J Braams
 Adapted for the Prove2Me environment on Lean 4.33.1.
 -/
-import Mathlib.NumberTheory.NumberField.Basic
-import POLY.Irreducibility.HilbertIntegral
-import POLY.Irreducibility.HilbertKronecker
-import POLY.Irreducibility.HilbertResolvent
+module
 
-import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
-import Mathlib.RingTheory.Polynomial.GaussLemma
-import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-import POLY.Irreducibility.HilbertFrobenius
+public import Mathlib.NumberTheory.NumberField.Basic
+public import POLY.Irreducibility.HilbertIntegral
+public import POLY.Irreducibility.HilbertKronecker
+public import POLY.Irreducibility.HilbertResolvent
+
+public import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+public import Mathlib.RingTheory.Polynomial.GaussLemma
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+public import POLY.Irreducibility.HilbertFrobenius
+
+@[expose] public section
 
 /-!
 # Hilbert's irreducibility theorem

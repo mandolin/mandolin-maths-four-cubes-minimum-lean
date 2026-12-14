@@ -11,7 +11,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.Finsupp.Weight
 
-public section
+@[expose] public section
 
 open scoped BigOperators
 

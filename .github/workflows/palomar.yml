@@ -1,0 +1,102 @@
+name: Verify the Palomar minimum snapshot
+on:
+  push:
+    branches: [palomar]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the submission layout and statement
+        run: |
+          set -euo pipefail
+          mkdir -p verification
+          git rev-parse HEAD | tee verification/commit.txt
+          python3 scripts/check_snapshot.py
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+      - name: Check the pinned Lean toolchain and runner resources
+        run: |
+          set -euo pipefail
+          lean --version | tee verification/toolchain.log
+          grep -F "version 4.35.0" verification/toolchain.log
+          df -h | tee verification/disk-before-cache.log
+          free -h | tee verification/memory.log
+          nproc | tee verification/cpus.log
+      - name: Resolve and check pinned source dependencies
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          lake resolve-deps 2>&1 | tee verification/resolve-deps.log
+          git -C .lake/packages/TauCeti rev-parse HEAD | tee verification/tauceti-pin.txt
+          test "$(cat verification/tauceti-pin.txt)" = "1f9b4414105d86e487a4ac4c3d3397076a44d0d2"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "074063781836922cb02701cd12943c9f51731afa"
+      - name: Fetch Mathlib cache and inspect disk space
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          lake exe cache get 2>&1 | tee verification/mathlib-cache.log
+          df -h | tee verification/disk-after-cache.log
+      - name: Verify the actual upstream theorem proofs independently
+        run: |
+          set -euo pipefail
+          lake build +TauCeti.NumberTheory.Chebotarev.PrimeCounting.FrobeniusPrimeCount 2>&1 | tee verification/upstream-build.log
+          lake env lean PalomarUpstreamCheck.lean 2>&1 | tee verification/upstream-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('verification/upstream-axioms.log').read_text()
+          for n in ('TauCeti.tendsto_primeCount_univ_atTop','NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet'):
+              m=re.search(r"'"+re.escape(n)+r"' depends on axioms:\s*\[([^\]]*)\]",s)
+              assert m and {x.strip() for x in m[1].split(',')}<={'propext','Classical.choice','Quot.sound'},(n,s)
+          print('UPSTREAM_CLOSED_PROOFS_OK')
+          PY
+      - name: Build the proof and independent statement, then audit the final theorem
+        run: |
+          set -euo pipefail
+          lake build FourCubes Solution 2>&1 | tee verification/solution-build.log
+          lake build Challenge 2>&1 | tee verification/challenge-build.log
+          cat > verification/Audit.lean <<'LEAN'
+          import Solution
+          #print axioms FourCubesMinimum.Palomar.sharp_parameters
+          LEAN
+          lake env lean verification/Audit.lean 2>&1 | tee verification/final-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('verification/final-axioms.log').read_text()
+          m=re.search(r"'FourCubesMinimum\.Palomar\.sharp_parameters' depends on axioms:\s*\[([^\]]*)\]",s)
+          assert m and {x.strip() for x in m[1].split(',')}<={'propext','Classical.choice','Quot.sound'},s
+          print('UNCONDITIONAL_MINIMUM_LEAN_PROOF_OK')
+          PY
+      - name: Install Comparator sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+      - name: Run local Comparator with independent kernels
+        run: |
+          set -euo pipefail
+          bash scripts/compare.sh 2>&1 | tee verification/comparator.log
+          for kernel in con-ron nanoda "Lean default"; do
+            grep -F "$kernel kernel accepts the solution" verification/comparator.log
+          done
+          git diff --exit-code -- '*.lean' 'lake-manifest.json' 'lakefile.toml' 'lean-toolchain' 'comparator.json' 'formalization.yaml'
+      - name: Archive the verification logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: minimum-verification
+          path: verification/
+          retention-days: 30

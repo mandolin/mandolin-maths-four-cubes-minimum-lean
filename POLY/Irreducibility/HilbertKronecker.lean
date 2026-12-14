@@ -10,12 +10,12 @@ public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.Polynomial.UniqueFactorization
 public import POLY.Irreducibility.HilbertProgression
 
-import Mathlib.Algebra.BigOperators.Associated
-import Mathlib.Algebra.MvPolynomial.Nilpotent
-import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
-import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.Data.Finsupp.Interval
-import TauCeti.RingTheory.MvPolynomial.Kronecker
+public import Mathlib.Algebra.BigOperators.Associated
+public import Mathlib.Algebra.MvPolynomial.Nilpotent
+public import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+public import Mathlib.Algebra.Polynomial.FieldDivision
+public import Mathlib.Data.Finsupp.Interval
+public import FourCubes.Kronecker
 
 /-!
 # Kronecker's reduction for Hilbert's irreducibility theorem
@@ -60,7 +60,7 @@ inversion of the substitution on separated supports by TauCeti's
   substitution).
 -/
 
-public section
+@[expose] public section
 
 namespace POLY
 

@@ -1,5 +1,9 @@
-import FourCubes.MinimumHilbertNormalization
-import FourCubes.MinimumCoprimeCertificate
+module
+
+public import FourCubes.MinimumHilbertNormalization
+public import FourCubes.MinimumCoprimeCertificate
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

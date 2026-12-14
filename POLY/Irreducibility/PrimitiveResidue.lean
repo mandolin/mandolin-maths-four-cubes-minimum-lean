@@ -4,9 +4,13 @@ SPDX-License-Identifier: Apache-2.0
 Original author: Bastiaan J Braams.
 Adapted from POLY.Irreducibility.Hilbert to preserve a specified nonzero residue.
 -/
-import POLY.Irreducibility.Hilbert
-import POLY.Irreducibility.HilbertFrobenius
-import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+module
+
+public import POLY.Irreducibility.Hilbert
+public import POLY.Irreducibility.HilbertFrobenius
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+
+@[expose] public section
 
 open MvPolynomial
 open scoped NumberField

@@ -1,4 +1,8 @@
-import FourCubes.MinimumIntegerCover
+module
+
+public import FourCubes.MinimumIntegerCover
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum

@@ -1,7 +1,11 @@
-import FourCubes.Forward
-import Mathlib.Algebra.MvPolynomial.Eval
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finite
+module
+
+public import FourCubes.Forward
+public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.Dimension.Finite
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

@@ -1,15 +1,19 @@
-import FourCubes.MinimumTestFamily
-import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
+module
+
+public import FourCubes.MinimumTestFamily
+public import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
 open MvPolynomial
 
-private abbrev E := Eisenstein.IntegerRing
+abbrev MinimumTestFunctionFieldAux_E := Eisenstein.IntegerRing
 
 private theorem twice_omega_plus_one_ne_zero {K : Type*} [Field K]
-    (f : E →+* K) (hf : Function.Injective f) : 1 + 2*f QuadraticAlgebra.omega ≠ 0 := by
-  have hn : 1 + 2*(QuadraticAlgebra.omega : E) ≠ 0 := by decide
+    (f : MinimumTestFunctionFieldAux_E →+* K) (hf : Function.Injective f) : 1 + 2*f QuadraticAlgebra.omega ≠ 0 := by
+  have hn : 1 + 2*(QuadraticAlgebra.omega : MinimumTestFunctionFieldAux_E) ≠ 0 := by decide
   simpa only [map_add, map_one, map_mul, map_ofNat, map_zero] using hf.ne hn
 
 private theorem line012_coefficients {K : Type*} [Field K] (ω : K) :
@@ -22,7 +26,7 @@ private theorem line012_coefficients {K : Type*} [Field K] (ω : K) :
 /-- The full test table generates precisely the field of the exceptional
 parameters and the three shifted coordinates over the Eisenstein field. -/
 theorem minimum_test_canonical_function_field {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (f : E →+* K) (hf : Function.Injective f)
+    (f : MinimumTestFunctionFieldAux_E →+* K) (hf : Function.Injective f)
     (inc : MvPolynomial TestVariable K →ₐ[K] F) (hinc : Function.Injective inc) :
     IntermediateField.adjoin K (Set.range (inc ∘ minimumTestCanonicalGcd f)) =
       IntermediateField.adjoin K (Set.range (fun i : Fin 6 => inc (X (.inl i))) ∪
@@ -89,7 +93,7 @@ theorem minimum_test_canonical_function_field {K F : Type*} [Field K] [Field F] 
         ring
       exact hlin ▸ h
     have htwoK : (2 : K) ≠ 0 := by
-      simpa only [map_ofNat, map_zero] using hf.ne (show (2 : E) ≠ 0 by decide)
+      simpa only [map_ofNat, map_zero] using hf.ne (show (2 : MinimumTestFunctionFieldAux_E) ≠ 0 by decide)
     have htwo : (2 : F) ∈ S := map_ofNat (algebraMap K F) 2 ▸ S.algebraMap_mem 2
     have htwo0 : (2 : F) ≠ 0 := by
       simpa only [map_ofNat, map_zero] using (algebraMap K F).injective.ne htwoK
@@ -110,7 +114,7 @@ theorem minimum_test_canonical_function_field {K F : Type*} [Field K] [Field F] 
 /-- Over the Eisenstein coefficient field the table generates a rational
 function field in nine variables. -/
 noncomputable def minimum_test_canonical_rational_function_field {K : Type*} [Field K]
-    (f : E →+* K) (hf : Function.Injective f) :
+    (f : MinimumTestFunctionFieldAux_E →+* K) (hf : Function.Injective f) :
     let A := MvPolynomial TestVariable K
     let F := FractionRing A
     let inc := IsScalarTower.toAlgHom K A F
@@ -148,7 +152,7 @@ noncomputable def minimum_test_canonical_rational_function_field {K : Type*} [Fi
 coordinates and the six y variables are independent generators of the
 ambient function field. They exhibit the relative pure extension. -/
 theorem minimum_test_canonical_pure_extension {K : Type*} [Field K]
-    (f : E →+* K) (hf : Function.Injective f) :
+    (f : MinimumTestFunctionFieldAux_E →+* K) (hf : Function.Injective f) :
     let A := MvPolynomial TestVariable K
     let F := FractionRing A
     let inc := IsScalarTower.toAlgHom K A F
@@ -223,7 +227,7 @@ theorem minimum_test_canonical_pure_extension {K : Type*} [Field K]
 actual gcd table whose coordinates lie in the field of that table. -/
 theorem minimum_canonical_inverse_requires_eleven_coordinates
     {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (f : E →+* K) (hf : Function.Injective f)
+    (f : MinimumTestFunctionFieldAux_E →+* K) (hf : Function.Injective f)
     (inc : MvPolynomial TestVariable K →ₐ[K] F) (hinc : Function.Injective inc)
     {n : ℕ} (inverse : Fin n → MvPolynomial TestVariable K)
     (hfield : ∀ i, inc (inverse i) ∈ IntermediateField.adjoin K
@@ -233,8 +237,8 @@ theorem minimum_canonical_inverse_requires_eleven_coordinates
   let ω := f QuadraticAlgebra.omega
   have hω : ω^2 + ω + 1 = 0 := by
     simpa only [ω, map_pow, map_add, map_one, map_zero] using
-      congrArg f (show (QuadraticAlgebra.omega : E)^2 + QuadraticAlgebra.omega + 1 = 0 by decide)
-  let integral (v : Eisenstein ℤ) : E := ⟨v.re,v.im⟩
+      congrArg f (show (QuadraticAlgebra.omega : MinimumTestFunctionFieldAux_E)^2 + QuadraticAlgebra.omega + 1 = 0 by decide)
+  let integral (v : Eisenstein ℤ) : MinimumTestFunctionFieldAux_E := ⟨v.re,v.im⟩
   have hint : Function.Injective integral := by
     intro u v huv
     cases u
@@ -244,7 +248,7 @@ theorem minimum_canonical_inverse_requires_eleven_coordinates
     exact huv
   have hbase : Function.Injective (eisensteinValue ω) := by
     have he (v : Eisenstein ℤ) : eisensteinValue ω v = f (integral v) := by
-      have hv : (v.re : E) + (v.im : E)*QuadraticAlgebra.omega = integral v := by
+      have hv : (v.re : MinimumTestFunctionFieldAux_E) + (v.im : MinimumTestFunctionFieldAux_E)*QuadraticAlgebra.omega = integral v := by
         apply QuadraticAlgebra.ext <;> simp [integral, QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul]
       conv_rhs => rw [← hv]
       simp [eisensteinValue, ω]
@@ -272,8 +276,8 @@ theorem minimum_test_ordinary_no_rational_common_factor (p : MvPolynomial TestVa
     (hy : p ∣ map (Int.castRingHom ℚ) minimumTestHOrdinary.y)
     (hz : p ∣ map (Int.castRingHom ℚ) minimumTestHOrdinary.z)
     (hw : p ∣ map (Int.castRingHom ℚ) minimumTestHOrdinary.w) : IsUnit p := by
-  let K := FractionRing E
-  let f : E →+* K := algebraMap E K
+  let K := FractionRing MinimumTestFunctionFieldAux_E
+  let f : MinimumTestFunctionFieldAux_E →+* K := algebraMap MinimumTestFunctionFieldAux_E K
   let g : ℚ →+* K := Rat.castHom K
   have hg : Function.Injective g := Rat.cast_injective
   have hc (q : MvPolynomial TestVariable ℤ) :
@@ -285,7 +289,7 @@ theorem minimum_test_ordinary_no_rational_common_factor (p : MvPolynomial TestVa
     rw [MvPolynomial.map_map, hi]
   have hd (q : MvPolynomial TestVariable ℤ) (h : p ∣ map (Int.castRingHom ℚ) q) :
       map g p ∣ map (Int.castRingHom K) q := hc q ▸ map_dvd (map g) h
-  have hu := minimum_test_ordinary_no_common_factor f (IsFractionRing.injective E K) (map g p)
+  have hu := minimum_test_ordinary_no_common_factor f (IsFractionRing.injective MinimumTestFunctionFieldAux_E K) (map g p)
     (hd _ hx) (hd _ hy) (hd _ hz) (hd _ hw)
   obtain ⟨c, hunit, he⟩ := MvPolynomial.isUnit_iff_eq_C_of_isReduced.mp hu
   have hcoeff : g p.constantCoeff = c := by

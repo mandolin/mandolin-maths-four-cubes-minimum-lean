@@ -1,8 +1,12 @@
-import FourCubes.MinimumIntersection
-import Mathlib.LinearAlgebra.Quotient.Basic
-import Mathlib.Order.PiLex
-import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+module
+
+public import FourCubes.MinimumIntersection
+public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.Order.PiLex
+public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
@@ -66,7 +70,10 @@ theorem independent_classes_of_component_separation {ι : Type*} [Fintype ι]
   have h := hvanish i _ hmem
   rw [map_sum, Finset.sum_eq_single i] at h
   · rw [map_smul, hselect] at h
-    exact (smul_eq_zero.mp h).resolve_right (hne i)
+    by_contra hci
+    have hz := congrArg (fun a : A => (coeff i)⁻¹ • a) h
+    rw [smul_smul, inv_mul_cancel₀ hci, one_smul, smul_zero] at hz
+    exact hne i hz
   · intro j _ hj
     rw [map_smul, hother i j hj, smul_zero]
   · simp
@@ -457,7 +464,7 @@ theorem minimum_zero_component_at_origin {K : Type*} [Field K]
     (p : MvPolynomial TestVariable K) (hp : constantCoeff p = 0) :
     weightedHomogeneousComponent minimumVariableWeight 0 p = 0 := by
   ext m
-  rw [coeff_weightedHomogeneousComponent, coeff_zero]
+  rw [coeff_weightedHomogeneousComponent, MvPolynomial.coeff_zero]
   split_ifs with hm <;> try rfl
   have hm0 : m = 0 := by
     ext v

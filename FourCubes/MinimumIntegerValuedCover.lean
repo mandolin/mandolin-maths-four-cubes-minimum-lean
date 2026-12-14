@@ -1,4 +1,8 @@
-import FourCubes.MinimumCoverVariants
+module
+
+public import FourCubes.MinimumCoverVariants
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum
@@ -26,7 +30,7 @@ private theorem minimum_affine_substitution_sub_constant {σ : Type*} (P : MvPol
   have hdiv (m : σ →₀ ℕ) : (M : ℤ) ∣ H.coeff m := by
     apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
     change f (H.coeff m) = 0
-    rw [← coeff_map, hzero, MvPolynomial.coeff_zero]
+    rw [← coeff_map, hzero, MvPolynomial.coeff_zero] <;> rfl
   choose u hu using hdiv
   refine ⟨∑ m ∈ H.support, monomial m (u m),?_⟩
   change _ = H

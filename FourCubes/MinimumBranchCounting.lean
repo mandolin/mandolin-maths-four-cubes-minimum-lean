@@ -1,6 +1,12 @@
-import FourCubes.MinimumRootAvoidance
+module
+
+public import FourCubes.MinimumRootAvoidance
+
+@[expose] public section
 
 namespace FourCubes.Minimum
+
+attribute [local instance 2000] OreLocalization.instAlgebra
 
 open MvPolynomial
 

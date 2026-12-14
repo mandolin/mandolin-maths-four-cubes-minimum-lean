@@ -1,8 +1,12 @@
-import FourCubes.CommonFactor
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Algebra.QuadraticAlgebra.Basic
-import Mathlib.RingTheory.PrincipalIdealDomain
+module
+
+public import FourCubes.CommonFactor
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.IntervalCases
+public import Mathlib.Algebra.QuadraticAlgebra.Basic
+public import Mathlib.RingTheory.PrincipalIdealDomain
+
+@[expose] public section
 
 /-!
 # The Eisenstein norm and congruence direction

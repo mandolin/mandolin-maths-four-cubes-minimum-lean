@@ -1,30 +1,34 @@
-import FourCubes.MinimumBranchCounting
-import FourCubes.MinimumGcdNormalization
+module
+
+public import FourCubes.MinimumBranchCounting
+public import FourCubes.MinimumGcdNormalization
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
 open MvPolynomial
 
-private abbrev E := Eisenstein.IntegerRing
+abbrev MinimumPrimitiveCoverAux_E := Eisenstein.IntegerRing
 
-private noncomputable def minimumFirstRowReal (i : Fin 11) : MvPolynomial TestVariable ℤ :=
+noncomputable def MinimumPrimitiveCoverAux_minimumFirstRowReal (i : Fin 11) : MvPolynomial TestVariable ℤ :=
   let r := minimumGcdRow i
   minimumOrdinaryTestCoordinate r.leftFirst +
-    C (pairRoot (QuadraticAlgebra.omega : E) r.leftRoot).re * minimumOrdinaryTestCoordinate r.leftSecond
+    C (pairRoot (QuadraticAlgebra.omega : MinimumPrimitiveCoverAux_E) r.leftRoot).re * minimumOrdinaryTestCoordinate r.leftSecond
 
 private theorem minimum_first_row_real_eval (s : TestVariable → ℤ) (i : Fin 11) :
-    (minimumFirstRowReal i).eval s =
-      ((minimumSelectPair (QuadraticAlgebra.omega : E) (minimumGcdRow i)
+    (MinimumPrimitiveCoverAux_minimumFirstRowReal i).eval s =
+      ((minimumSelectPair (QuadraticAlgebra.omega : MinimumPrimitiveCoverAux_E) (minimumGcdRow i)
         (minimumTestH.map (eval (minimumOrdinaryTestInput s)))).1).re := by
   rw [← minimum_test_ordinary_eval]
   let r := minimumGcdRow i
-  have h (j : Fin 4) : (![(((minimumTestHOrdinary.map (eval s)).map (Int.castRingHom E)).x),
-      (((minimumTestHOrdinary.map (eval s)).map (Int.castRingHom E)).y),
-      (((minimumTestHOrdinary.map (eval s)).map (Int.castRingHom E)).z),
-      (((minimumTestHOrdinary.map (eval s)).map (Int.castRingHom E)).w)] : Fin 4 → E) j =
-      ((minimumOrdinaryTestCoordinate j).eval s : E) := by
+  have h (j : Fin 4) : (![(((minimumTestHOrdinary.map (eval s)).map (Int.castRingHom MinimumPrimitiveCoverAux_E)).x),
+      (((minimumTestHOrdinary.map (eval s)).map (Int.castRingHom MinimumPrimitiveCoverAux_E)).y),
+      (((minimumTestHOrdinary.map (eval s)).map (Int.castRingHom MinimumPrimitiveCoverAux_E)).z),
+      (((minimumTestHOrdinary.map (eval s)).map (Int.castRingHom MinimumPrimitiveCoverAux_E)).w)] : Fin 4 → MinimumPrimitiveCoverAux_E) j =
+      ((minimumOrdinaryTestCoordinate j).eval s : MinimumPrimitiveCoverAux_E) := by
     fin_cases j <;> rfl
-  dsimp only [minimumFirstRowReal,minimumSelectPair]
+  dsimp only [MinimumPrimitiveCoverAux_minimumFirstRowReal,minimumSelectPair]
   rw [h,h,map_add,map_mul,eval_C]
   simp
 
@@ -35,9 +39,9 @@ theorem minimum_table_principal_open :
       ∀ s : TestVariable → ℤ, D.eval (fun j => (s j : ℚ)) ≠ 0 →
         ∀ i : Fin 11, (minimumSelectPair QuadraticAlgebra.omega (minimumGcdRow i)
             (minimumTestH.map (eval (minimumOrdinaryTestInput s)))).1 ≠ 0 := by
-  let D₀ : MvPolynomial TestVariable ℤ := ∏ i : Fin 11, minimumFirstRowReal i
+  let D₀ : MvPolynomial TestVariable ℤ := ∏ i : Fin 11, MinimumPrimitiveCoverAux_minimumFirstRowReal i
   let α := Int.castRingHom ℚ
-  have he (i : Fin 11) : (minimumFirstRowReal i).eval minimumOrdinaryBaseInput ≠ 0 := by
+  have he (i : Fin 11) : (MinimumPrimitiveCoverAux_minimumFirstRowReal i).eval minimumOrdinaryBaseInput ≠ 0 := by
     rw [minimum_first_row_real_eval, ← minimum_test_ordinary_eval, minimum_test_ordinary_base_value]
     revert i
     decide
@@ -49,7 +53,7 @@ theorem minimum_table_principal_open :
     exact hval (by rw [h,map_zero])
   have hα := MvPolynomial.map_injective (σ := TestVariable) α (Int.cast_injective (α := ℚ))
   refine ⟨map α D₀,(map_ne_zero_iff (map α) hα).mpr hd₀,fun s hs i hi => ?_⟩
-  have hzero : (minimumFirstRowReal i).eval s = 0 := by
+  have hzero : (MinimumPrimitiveCoverAux_minimumFirstRowReal i).eval s = 0 := by
     rw [minimum_first_row_real_eval,hi,QuadraticAlgebra.re_zero]
   have hz : D₀.eval s = 0 := by
     rw [show D₀ = _ from rfl,map_prod]
@@ -82,16 +86,16 @@ theorem finite_minimum_integer_cover_rational_table_on_open {σ : Type*}
           f.map (eval t) = H ∨ f.map (eval t) = H.scale (-1)) →
         ∃ P ∈ family, ∀ r k,
           (P r k).eval (fun i => (t i : ℚ)) = (minimumTestRationalTable r k).eval (fun i => (s i : ℚ)) := by
-  let g := f.map (map (Int.castRingHom E))
+  let g := f.map (map (Int.castRingHom MinimumPrimitiveCoverAux_E))
   have hg : g.cubeSum = 0 := by
     dsimp only [g]
     rw [Quadruple.cubeSum_map,hf,map_zero]
   obtain ⟨family,hfamily⟩ := finite_minimum_cover_rational_table_on_open g hg
   refine ⟨family,fun t s hs hopen hh => hfamily t s (minimum_prime_primitive_bezout _ hs) hopen ?_⟩
-  rw [show g.map (eval fun i => (t i : E)) =
-      (f.map (eval t)).map (Int.castRingHom E) from minimum_eval_cast_quadruple _ _]
+  rw [show g.map (eval fun i => (t i : MinimumPrimitiveCoverAux_E)) =
+      (f.map (eval t)).map (Int.castRingHom MinimumPrimitiveCoverAux_E) from minimum_eval_cast_quadruple _ _]
   rcases hh with h | h
-  · exact Or.inl (congrArg (fun x => x.map (Int.castRingHom E)) h)
+  · exact Or.inl (congrArg (fun x => x.map (Int.castRingHom MinimumPrimitiveCoverAux_E)) h)
   · exact Or.inr (by
       rw [h]
       apply Quadruple.ext <;> simp [Quadruple.map,Quadruple.scale])

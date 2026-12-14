@@ -1,6 +1,10 @@
-import FourCubes.MinimumArithmetic
-import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
-import Mathlib.Algebra.MvPolynomial.Nilpotent
+module
+
+public import FourCubes.MinimumArithmetic
+public import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
+public import Mathlib.Algebra.MvPolynomial.Nilpotent
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

@@ -1,4 +1,8 @@
-import FourCubes.MinimumSchurPolynomial
+module
+
+public import FourCubes.MinimumSchurPolynomial
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

@@ -1,6 +1,10 @@
-import Mathlib.Algebra.Field.Subfield.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
+module
+
+public import Mathlib.Algebra.Field.Subfield.Basic
+public import Mathlib.Tactic.LinearCombination
+public import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

@@ -1,7 +1,11 @@
-import FourCubes.MinimumArithmetic
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.Coprime.Lemmas
-import Mathlib.Data.Nat.Factors
+module
+
+public import FourCubes.MinimumArithmetic
+public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.RingTheory.Coprime.Lemmas
+public import Mathlib.Data.Nat.Factors
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

@@ -1,11 +1,15 @@
-import FourCubes.Coverage
-import Mathlib.Algebra.Divisibility.Units
-import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
-import Mathlib.RingTheory.Ideal.Quotient.Basic
-import Mathlib.RingTheory.Ideal.Maximal
-import Mathlib.RingTheory.EuclideanDomain
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
-import Mathlib.RingTheory.UniqueFactorizationDomain.GCDMonoid
+module
+
+public import FourCubes.Coverage
+public import Mathlib.Algebra.Divisibility.Units
+public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
+public import Mathlib.RingTheory.Ideal.Quotient.Basic
+public import Mathlib.RingTheory.Ideal.Maximal
+public import Mathlib.RingTheory.EuclideanDomain
+public import Mathlib.RingTheory.Polynomial.UniqueFactorization
+public import Mathlib.RingTheory.UniqueFactorizationDomain.GCDMonoid
+
+@[expose] public section
 
 /-! Arithmetic steps from the minimum-parameter proof, Section 5.2. -/
 namespace FourCubes.Minimum

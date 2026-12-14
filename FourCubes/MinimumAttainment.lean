@@ -1,22 +1,26 @@
-import FourCubes.MinimumIntegerValuedCover
+module
+
+public import FourCubes.MinimumIntegerValuedCover
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
 open MvPolynomial
 
-private def cyclicOrder {R : Type*} (q : Quadruple R) (i : Fin 3) : Quadruple R :=
+def MinimumAttainmentAux_cyclicOrder {R : Type*} (q : Quadruple R) (i : Fin 3) : Quadruple R :=
   (![q,q.rotate,q.rotate.rotate] : Fin 3 → Quadruple R) i
 
 private theorem cyclic_order_cubeSum {R : Type*} [CommRing R] (q : Quadruple R) (i : Fin 3) :
-    (cyclicOrder q i).cubeSum = q.cubeSum := by
-  fin_cases i <;> simp [cyclicOrder,Quadruple.cubeSum_rotate]
+    (MinimumAttainmentAux_cyclicOrder q i).cubeSum = q.cubeSum := by
+  fin_cases i <;> simp [MinimumAttainmentAux_cyclicOrder,Quadruple.cubeSum_rotate]
 
 private theorem cyclic_order_map {R S : Type*} (f : R → S) (q : Quadruple R) (i : Fin 3) :
-    (cyclicOrder q i).map f = cyclicOrder (q.map f) i := by
+    (MinimumAttainmentAux_cyclicOrder q i).map f = MinimumAttainmentAux_cyclicOrder (q.map f) i := by
   fin_cases i <;> rfl
 
 private theorem exists_cyclic_order {R : Type*} {q x : Quadruple R}
-    (h : q = x ∨ q.rotate = x ∨ q.rotate.rotate = x) : ∃ i, cyclicOrder q i = x := by
+    (h : q = x ∨ q.rotate = x ∨ q.rotate.rotate = x) : ∃ i, MinimumAttainmentAux_cyclicOrder q i = x := by
   rcases h with h | h | h
   · exact ⟨0,h⟩
   · exact ⟨1,h⟩
@@ -34,7 +38,7 @@ def HasIntegerPolynomialCoverWithin (target : Quadruple ℤ → Prop) (bound : �
 /-- The ten-parameter companion formula, in three fixed orders, covers the primitive points. -/
 theorem primitive_ten_parameter_cover :
     HasIntegerPolynomialCoverWithin (fun q => q.content = 1) 10 := by
-  refine ⟨3,fun _ => 10,fun b => cyclicOrder unitFormulaPolynomials b,fun _ => le_rfl,?_,?_⟩
+  refine ⟨3,fun _ => 10,fun b => MinimumAttainmentAux_cyclicOrder unitFormulaPolynomials b,fun _ => le_rfl,?_,?_⟩
   · intro b t
     rw [Quadruple.cubeSum_map,cyclic_order_cubeSum,unitFormulaPolynomials_identity,map_zero]
   · intro q hq hprim
@@ -47,7 +51,7 @@ theorem primitive_ten_parameter_cover :
 /-- The eleven-parameter companion formula, in three fixed orders, covers all integer points. -/
 theorem all_integer_eleven_parameter_cover :
     HasIntegerPolynomialCoverWithin (fun _ => True) 11 := by
-  refine ⟨3,fun _ => 11,fun b => cyclicOrder formulaPolynomials b,fun _ => le_rfl,?_,?_⟩
+  refine ⟨3,fun _ => 11,fun b => MinimumAttainmentAux_cyclicOrder formulaPolynomials b,fun _ => le_rfl,?_,?_⟩
   · intro b t
     rw [Quadruple.cubeSum_map,cyclic_order_cubeSum,formulaPolynomials_identity,map_zero]
   · intro q hq _

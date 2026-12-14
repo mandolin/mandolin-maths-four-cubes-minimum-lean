@@ -1,11 +1,15 @@
-import FourCubes.MinimumCoverGcd
-import Mathlib.RingTheory.Localization.Integer
+module
+
+public import FourCubes.MinimumCoverGcd
+public import Mathlib.RingTheory.Localization.Integer
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
 open MvPolynomial
 
-private abbrev E := Eisenstein.IntegerRing
+abbrev MinimumGcdNormalizationAux_E := Eisenstein.IntegerRing
 
 section FractionCoefficients
 
@@ -69,23 +73,23 @@ end FractionCoefficients
 
 /-- The integral gcd used in §5.1 and the specified test table entry
 differ by a nonzero scalar after passing to the coefficient field. -/
-theorem minimum_test_gcd_scalar {K : Type*} [Field K] [Algebra E K] [IsFractionRing E K]
+theorem minimum_test_gcd_scalar {K : Type*} [Field K] [Algebra MinimumGcdNormalizationAux_E K] [IsFractionRing MinimumGcdNormalizationAux_E K]
     (r : Fin 11) :
     ∃ c : K, c ≠ 0 ∧
-      map (algebraMap E K) (minimumSelectedGcd minimumTestH r) =
-        C c * minimumTestCanonicalGcd (algebraMap E K) r := by
-  let f := algebraMap E K
-  let p := minimumSelectPair (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
-  letI : GCDMonoid (MvPolynomial TestVariable E) := UniqueFactorizationMonoid.toGCDMonoid _
+      map (algebraMap MinimumGcdNormalizationAux_E K) (minimumSelectedGcd minimumTestH r) =
+        C c * minimumTestCanonicalGcd (algebraMap MinimumGcdNormalizationAux_E K) r := by
+  let f := algebraMap MinimumGcdNormalizationAux_E K
+  let p := minimumSelectPair (C (QuadraticAlgebra.omega : MinimumGcdNormalizationAux_E)) (minimumGcdRow r) minimumTestH
+  letI : GCDMonoid (MvPolynomial TestVariable MinimumGcdNormalizationAux_E) := UniqueFactorizationMonoid.toGCDMonoid _
   let d := minimumTestCanonicalGcd f r
   let G := map f (gcd p.1 p.2)
-  have h := minimumSelectPair_map (map f : MvPolynomial TestVariable E →+* MvPolynomial TestVariable K)
-    (C (QuadraticAlgebra.omega : E)) (minimumGcdRow r) minimumTestH
+  have h := minimumSelectPair_map (map f : MvPolynomial TestVariable MinimumGcdNormalizationAux_E →+* MvPolynomial TestVariable K)
+    (C (QuadraticAlgebra.omega : MinimumGcdNormalizationAux_E)) (minimumGcdRow r) minimumTestH
   have hpair : (map f p.1, map f p.2) = minimumTestRow f r := by
     simpa only [map_C, minimumTestRow, minimumTestHOver, p] using h
   have hA : map f p.1 = (minimumTestRow f r).1 := congrArg Prod.fst hpair
   have hB : map f p.2 = (minimumTestRow f r).2 := congrArg Prod.snd hpair
-  have hcanon := minimum_test_canonical_common_divisors f (IsFractionRing.injective E K) r
+  have hcanon := minimum_test_canonical_common_divisors f (IsFractionRing.injective MinimumGcdNormalizationAux_E K) r
   have h1 : G ∣ d := (hcanon G).mp
     ⟨hA ▸ map_dvd (map f) (gcd_dvd_left p.1 p.2), hB ▸ map_dvd (map f) (gcd_dvd_right p.1 p.2)⟩
   obtain ⟨hdA,hdB⟩ := (hcanon d).mpr dvd_rfl
@@ -96,7 +100,7 @@ theorem minimum_test_gcd_scalar {K : Type*} [Field K] [Algebra E K] [IsFractionR
   change G = C c * d
   rw [← hu, he, mul_comm]
 
-private abbrev TestField := FractionRing E
+abbrev MinimumGcdNormalizationAux_TestField := FractionRing MinimumGcdNormalizationAux_E
 
 private theorem eval_mapped_point {R K σ : Type*} [CommRing R] [CommRing K]
     (f : R →+* K) (s : σ → R) (p : MvPolynomial σ R) :
@@ -107,22 +111,22 @@ set_option maxHeartbeats 500000 in
 /-- Normalize the finite family from §5.1 to the actual eleven test
 table entries, and split each entry in the rational basis 1, ω. -/
 theorem finite_minimum_cover_canonical_family_on_open {σ : Type*}
-    (q : Quadruple (MvPolynomial σ E)) (hq : q.cubeSum = 0) :
+    (q : Quadruple (MvPolynomial σ MinimumGcdNormalizationAux_E)) (hq : q.cubeSum = 0) :
     ∃ family : Finset (Fin 11 → Bool → MvPolynomial σ ℚ),
-      ∀ (t : σ → ℤ) (s : TestVariable → E),
+      ∀ (t : σ → ℤ) (s : TestVariable → MinimumGcdNormalizationAux_E),
         MinimumTestPrimitive (minimumTestH.map (eval s)) →
         (∀ r : Fin 11, (minimumSelectPair QuadraticAlgebra.omega (minimumGcdRow r)
           (minimumTestH.map (eval s))).1 ≠ 0) →
-        (q.map (eval fun i => (t i : E)) = minimumTestH.map (eval s) ∨
-          q.map (eval fun i => (t i : E)) = (minimumTestH.map (eval s)).scale (-1)) →
+        (q.map (eval fun i => (t i : MinimumGcdNormalizationAux_E)) = minimumTestH.map (eval s) ∨
+          q.map (eval fun i => (t i : MinimumGcdNormalizationAux_E)) = (minimumTestH.map (eval s)).scale (-1)) →
         ∃ P ∈ family, ∀ r,
           let z := minimumRationalEmbedding
-            ((minimumTestCanonicalGcd (algebraMap E TestField) r).eval (algebraMap E TestField ∘ s))
+            ((minimumTestCanonicalGcd (algebraMap MinimumGcdNormalizationAux_E MinimumGcdNormalizationAux_TestField) r).eval (algebraMap MinimumGcdNormalizationAux_E MinimumGcdNormalizationAux_TestField ∘ s))
           (P r false).eval (fun i => (t i : ℚ)) = z.re ∧
             (P r true).eval (fun i => (t i : ℚ)) = z.im := by
   classical
-  let f := algebraMap E TestField
-  choose c hc hcanon using fun r => minimum_test_gcd_scalar (K := TestField) r
+  let f := algebraMap MinimumGcdNormalizationAux_E MinimumGcdNormalizationAux_TestField
+  choose c hc hcanon using fun r => minimum_test_gcd_scalar (K := MinimumGcdNormalizationAux_TestField) r
   obtain ⟨family,hfamily⟩ := finite_minimum_cover_rational_gcd_family_on_open q hq
   let u (r : Fin 11) := minimumRationalEmbedding (c r)⁻¹
   let normalize (P : Fin 11 → Bool → MvPolynomial σ ℚ) (r : Fin 11) :
@@ -162,7 +166,7 @@ theorem finite_minimum_cover_canonical_family_on_open {σ : Type*}
 The Boolean index selects the coefficient of 1 or ω. -/
 noncomputable def minimumTestRationalTable (r : Fin 11) (k : Bool) :
     MvPolynomial TestVariable ℚ :=
-  let f := algebraMap E TestField
+  let f := algebraMap MinimumGcdNormalizationAux_E MinimumGcdNormalizationAux_TestField
   let p := minimumTestCanonicalGcd f r
   coordinatePolynomial k (map minimumRationalEmbedding
     (minimumOrdinarySubstitution (f QuadraticAlgebra.omega) p))
@@ -170,12 +174,12 @@ noncomputable def minimumTestRationalTable (r : Fin 11) (k : Bool) :
 theorem minimum_test_rational_table_eval (s : TestVariable → ℤ) (r : Fin 11) (k : Bool) :
     (minimumTestRationalTable r k).eval (fun i => (s i : ℚ)) =
       rationalCoordinate k (minimumRationalEmbedding
-        ((minimumTestCanonicalGcd (algebraMap E TestField) r).eval
-          (algebraMap E TestField ∘ minimumOrdinaryTestInput s))) := by
-  let f := algebraMap E TestField
+        ((minimumTestCanonicalGcd (algebraMap MinimumGcdNormalizationAux_E MinimumGcdNormalizationAux_TestField) r).eval
+          (algebraMap MinimumGcdNormalizationAux_E MinimumGcdNormalizationAux_TestField ∘ minimumOrdinaryTestInput s))) := by
+  let f := algebraMap MinimumGcdNormalizationAux_E MinimumGcdNormalizationAux_TestField
   let g := minimumRationalEmbedding
   let α := minimumOrdinarySubstitution (f QuadraticAlgebra.omega)
-  let x : TestVariable → TestField := fun i => (s i : TestField)
+  let x : TestVariable → MinimumGcdNormalizationAux_TestField := fun i => (s i : MinimumGcdNormalizationAux_TestField)
   let p := minimumTestCanonicalGcd f r
   have hx : (fun i => algebraMap ℚ MinimumRationalEisenstein (s i : ℚ)) = g ∘ x := by
     funext i
@@ -185,11 +189,11 @@ theorem minimum_test_rational_table_eval (s : TestVariable → ℤ) (r : Fin 11)
     · intro a
       simp [α, minimumOrdinarySubstitution]
     · intro i
-      have h αi : eval x (map f αi) = f (eval (fun j => (s j : E)) αi) := by
+      have h αi : eval x (map f αi) = f (eval (fun j => (s j : MinimumGcdNormalizationAux_E)) αi) := by
         simpa only [x, Function.comp_def, map_intCast] using
-          eval_mapped_point f (fun j => (s j : E)) αi
+          eval_mapped_point f (fun j => (s j : MinimumGcdNormalizationAux_E)) αi
       have hi := DFunLike.congr_fun (minimumOrdinarySubstitution_map f) (X i)
-      change map f (minimumOrdinarySubstitution (QuadraticAlgebra.omega : E) (X i)) =
+      change map f (minimumOrdinarySubstitution (QuadraticAlgebra.omega : MinimumGcdNormalizationAux_E) (X i)) =
         α (map f (X i)) at hi
       rw [map_X] at hi
       rw [RingHom.comp_apply, eval_X, ← hi, h]
@@ -202,15 +206,15 @@ theorem minimum_test_rational_table_eval (s : TestVariable → ℤ) (r : Fin 11)
 arbitrary covering map recovers the rational table using one of its
 finitely many polynomial maps from §5.1. -/
 theorem finite_minimum_cover_rational_table_on_open {σ : Type*}
-    (q : Quadruple (MvPolynomial σ E)) (hq : q.cubeSum = 0) :
+    (q : Quadruple (MvPolynomial σ MinimumGcdNormalizationAux_E)) (hq : q.cubeSum = 0) :
     ∃ family : Finset (Fin 11 → Bool → MvPolynomial σ ℚ),
       ∀ (t : σ → ℤ) (s : TestVariable → ℤ),
         (let H := minimumTestHOrdinary.map (eval s);
           ∃ u v w z : ℤ, u*H.x + v*H.y + w*H.z + z*H.w = 1) →
         (∀ r : Fin 11, (minimumSelectPair QuadraticAlgebra.omega (minimumGcdRow r)
           (minimumTestH.map (eval (minimumOrdinaryTestInput s)))).1 ≠ 0) →
-        (let H := (minimumTestHOrdinary.map (eval s)).map (Int.castRingHom E);
-          q.map (eval fun i => (t i : E)) = H ∨ q.map (eval fun i => (t i : E)) = H.scale (-1)) →
+        (let H := (minimumTestHOrdinary.map (eval s)).map (Int.castRingHom MinimumGcdNormalizationAux_E);
+          q.map (eval fun i => (t i : MinimumGcdNormalizationAux_E)) = H ∨ q.map (eval fun i => (t i : MinimumGcdNormalizationAux_E)) = H.scale (-1)) →
         ∃ P ∈ family, ∀ r k,
           (P r k).eval (fun i => (t i : ℚ)) = (minimumTestRationalTable r k).eval (fun i => (s i : ℚ)) := by
   obtain ⟨family,hf⟩ := finite_minimum_cover_canonical_family_on_open q hq
@@ -218,7 +222,7 @@ theorem finite_minimum_cover_rational_table_on_open {σ : Type*}
   obtain ⟨u,v,w,z,hbez⟩ := hbez
   have hp : MinimumTestPrimitive (minimumTestH.map (eval (minimumOrdinaryTestInput s))) := by
     rw [← minimum_test_ordinary_eval s]
-    exact integer_primitive_maps_to_pair_primitive (Int.castRingHom E) hbez
+    exact integer_primitive_maps_to_pair_primitive (Int.castRingHom MinimumGcdNormalizationAux_E) hbez
   obtain ⟨P,hP,hvalue⟩ := hf t (minimumOrdinaryTestInput s) hp ho (by
     simpa only [minimum_test_ordinary_eval s] using hh)
   refine ⟨P,hP,fun r k => ?_⟩

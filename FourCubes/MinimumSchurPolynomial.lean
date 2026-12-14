@@ -1,6 +1,10 @@
-import FourCubes.MinimumSchur
-import Mathlib.Algebra.Polynomial.Div
-import Mathlib.Algebra.Polynomial.Roots
+module
+
+public import FourCubes.MinimumSchur
+public import Mathlib.Algebra.Polynomial.Div
+public import Mathlib.Algebra.Polynomial.Roots
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

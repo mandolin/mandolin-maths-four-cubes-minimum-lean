@@ -1,9 +1,13 @@
-import FourCubes.MinimumPoleGenerator
-import FourCubes.MinimumInverse
-import FourCubes.MinimumGcdNormalization
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.PrimitiveElement
-import Mathlib.Algebra.MvPolynomial.Degrees
+module
+
+public import FourCubes.MinimumPoleGenerator
+public import FourCubes.MinimumInverse
+public import FourCubes.MinimumGcdNormalization
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.FieldTheory.PrimitiveElement
+public import Mathlib.Algebra.MvPolynomial.Degrees
+
+@[expose] public section
 
 
 namespace FourCubes.Minimum
@@ -63,7 +67,7 @@ private theorem integral_primitive_element {K : Type*} [Field K] [Algebra ℚ K]
 
 /-- Substitute univariate numerators for the variables, multiplying
 by the common denominator to the total degree of the polynomial. -/
-private noncomputable def clearedSubstitution {σ : Type*} (d : ℤ)
+noncomputable def MinimumPoleResidueAux_clearedSubstitution {σ : Type*} (d : ℤ)
     (A : σ → ℤ[X]) (P : MvPolynomial σ ℤ) : ℤ[X] :=
   ∑ m ∈ P.support, C (P.coeff m) * (∏ i ∈ m.support, A i ^ m i) *
     C d ^ (P.totalDegree - m.sum (fun _ e => e))
@@ -71,10 +75,10 @@ private noncomputable def clearedSubstitution {σ : Type*} (d : ℤ)
 private theorem map_clearedSubstitution {σ K : Type*} [CommRing K]
     (f : ℤ[X] →+* K) (d : ℤ) (A : σ → ℤ[X]) (x : σ → K)
     (hx : ∀ i, f (A i) = f (C d) * x i) (P : MvPolynomial σ ℤ) :
-    f (clearedSubstitution d A P) =
+    f (MinimumPoleResidueAux_clearedSubstitution d A P) =
       f (C d) ^ P.totalDegree * P.eval₂ (f.comp C) x := by
   rw [MvPolynomial.eval₂_eq, Finset.mul_sum]
-  simp only [clearedSubstitution, map_sum, map_mul, map_prod, map_pow, RingHom.comp_apply, hx]
+  simp only [MinimumPoleResidueAux_clearedSubstitution, map_sum, map_mul, map_prod, map_pow, RingHom.comp_apply, hx]
   apply Finset.sum_congr rfl
   intro m hm
   simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
@@ -119,7 +123,7 @@ theorem integral_pole_residue_of_finite_extension {σ K : Type*} [Fintype σ] [F
   letI : CharZero K := Algebra.charZero_of_charZero ℚ K
   obtain ⟨α,hα,hprim⟩ := integral_primitive_element (K := K)
   obtain ⟨d,A,hd0,hA⟩ := integral_coordinate_numerators α hprim x
-  let Q := clearedSubstitution d A
+  let Q := MinimumPoleResidueAux_clearedSubstitution d A
   have hval (P : MvPolynomial σ ℤ) :
       aeval α (Q P) = (d : K) ^ P.totalDegree * MvPolynomial.aeval x P := by
     have he (z : ℤ) : aeval α (C z) = (z : K) := by simp

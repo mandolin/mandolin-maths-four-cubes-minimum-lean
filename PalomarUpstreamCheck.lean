@@ -1,0 +1,6 @@
+module
+public import TauCeti.NumberTheory.Chebotarev.PrimeCounting.FrobeniusPrimeCount
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
+
+#print axioms TauCeti.tendsto_primeCount_univ_atTop
+#print axioms NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet

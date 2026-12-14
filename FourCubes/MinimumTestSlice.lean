@@ -1,4 +1,8 @@
-import FourCubes.Forward
+module
+
+public import FourCubes.Forward
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 

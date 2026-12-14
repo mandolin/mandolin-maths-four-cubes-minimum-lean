@@ -1,10 +1,11 @@
 module
 
 public import Mathlib.Algebra.MvPolynomial.SchwartzZippel
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Tactic.Positivity
 
-public section
+@[expose] public section
 
 namespace IntegerBoxSieve
 

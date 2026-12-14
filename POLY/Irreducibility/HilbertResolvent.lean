@@ -11,7 +11,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Polynomial.IntegralNormalization
 
-import Mathlib.RingTheory.Ideal.GoingUp
+public import Mathlib.RingTheory.Ideal.GoingUp
 
 /-!
 # The resolvent reduction for Hilbert's irreducibility theorem
@@ -52,7 +52,7 @@ This reduces Hilbert's irreducibility theorem to its statement for the absence o
   there via Theorem 15; used in the proof of Theorem 46, p. 300).
 -/
 
-public section
+@[expose] public section
 
 open Polynomial
 

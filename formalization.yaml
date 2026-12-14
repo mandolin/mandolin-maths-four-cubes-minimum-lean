@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+project:
+  name: "The Minimum Number of Free Integer Parameters for the Four-Cube Equation"
+  description: >-
+    How many free integer inputs are needed to cover the solutions of
+    x³ + y³ + z³ + w³ = 0 by finitely many polynomial maps?
+    The least possible maximum number of inputs per map is 10 for primitive
+    targets and 11 for all integer targets. Each map uses rational coefficients
+    and must return an integral solution at every integer input. A target may
+    be reached up to permutation of its four coordinates. A family covering
+    primitive targets may also produce nonprimitive solutions.
+  authors: ["Wang Mite"]
+  responsible_maintainers: ["Wang Mite"]
+  license: "Apache-2.0"
+
+# This snapshot contains the substantive proof development.
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11D25", "11D57", "03B35"]
+
+sources:
+  - title: "The Minimum Number of Free Integer Parameters for the Four-Cube Equation"
+    authors: ["Wang Mite"]
+    type: "paper"
+    id: "https://hexagonmath.org/2612.00896v1"
+    location: "https://mandolin.github.io/mandolin-maths-base/four-cubes/four-cubes-minimum-v1.1-en.pdf#page=1"
+    relationship: "formalizes"
+    note: >-
+      Preprint v1.1, Section 1, Theorem and the two paragraphs that follow.
+      The target combines both sharp bounds with the permutation and
+      integer-valued rational polynomial variants discussed there.
+    author_endorsement: "participated"
+  - title: "A Complete Integer Polynomial Parametrization of the Four-Cube Equation"
+    authors: ["Wang Mite"]
+    type: "paper"
+    id: "https://hexagonmath.org/2612.00824v1"
+    relationship: "background"
+    note: "Companion preprint v1.2, Sections 1–5. The explicit construction gives the upper bounds."
+  - title: "Polynomial parametrization for the solutions of Diophantine equations and arithmetic groups"
+    authors: ["Leonid Vaserstein"]
+    type: "paper"
+    id: "https://doi.org/10.4007/annals.2010.171.979"
+    relationship: "background"
+    note: "Example 11 asks for a finite polynomial cover. The present result determines the minimum arity."
+  - title: "lean-POLY"
+    authors: ["Bastiaan J. Braams"]
+    type: "formalization"
+    location: "https://github.com/bjbraams/lean-POLY/tree/ee86ee8a5ef656c99cbf2ad1663ff06b8be8a5cd"
+    relationship: "adapts"
+    note: "The POLY/Irreducibility files adapt Hilbert irreducibility arguments. See the individual file credits and NOTICE."
+  - title: "Tau Ceti"
+    type: "formalization"
+    location: "https://github.com/TauCetiProject/TauCeti/tree/1f9b4414105d86e487a4ac4c3d3397076a44d0d2"
+    relationship: "adapts"
+    note: >-
+      The port retains adapted polynomial lemmas and imports the pinned proofs of
+      TauCeti.tendsto_primeCount_univ_atTop and
+      NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet.
+related_formalizations:
+  - id: "https://github.com/mandolin/mandolin-maths-four-cubes-minimum-lean/tree/e3798b47801326642cb07a4144659451c6d20438"
+    relationship: "adapts"
+    note: "The author's Lean 4.33.1 source and declaration-level acceptance record for this same result."
+  - id: "https://prove2.me/theorems/074df13f-45f0-5a55-8eb8-36f021a495ea"
+    relationship: "other"
+    note: "Prove2Me verification of the earlier formulation. This project rebuilds the proof with the analytic inputs from source."
+  - id: "https://github.com/mandolin/mandolin-maths-four-cubes-lean/tree/341f340a791bfa392be22a1a60f963fc8c5039e7"
+    relationship: "other"
+    note: "Companion formalization of exact ordered coverage by the eleven-input construction and its rotations."
+
+status:
+  scope: >-
+    Both existence and optimality are proved. The bound measures the largest
+    input count among maps in a finite family. The number of maps and their
+    degrees are unrestricted. Primitive means that every common divisor divides
+    one. Only coverage is restricted to primitive targets in the first part.
+    The submitted statement makes no assertion about a single map, a minimum
+    family size or the separate example obtained by fixing the multiplier.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT (GPT-6.2)"]
+      framework: "Human-directed mathematical work with ChatGPT and OpenAI Codex"
+      tool_setup: >-
+        The source paper identifies ChatGPT version 6.2 and Codex. They assisted
+        with argument development, symbolic checks and exposition. AI assistance
+        also covered Lean implementation, proof repair and CI. Exact model
+        identifiers for individual Codex sessions were not recorded.
+      prompting_notes: "Establish attainment and rule out smaller finite families, preserving unrestricted integer inputs."
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "not tracked"
+    - method: "agent"
+      models: ["OpenAI GPT-6 family"]
+      framework: "OpenAI Codex and ChatGPT with GitHub Actions"
+      tool_setup: "Lean 4.35.0 port, dependency pinning, independent statement extraction, proof repair, Comparator and metadata checks."
+      prompting_notes: "Keep the earlier theorem intact and discharge the two analytic inputs using their actual Tau Ceti proofs."
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "GitHub-hosted Linux runners for verification"
+  spend_usd: "not tracked"
+  notes: >-
+    Wang Mite directed the work and is responsible for the mathematical claims.
+    The Hexagon record describes the paper as primarily AI-generated and records
+    partial human understanding. Automated proof checking is reported separately
+    from human review.
+
+fidelity:
+  divergences: >-
+    The formal statement allows rational coefficients with integral values and
+    coverage up to permutation, as explained on page 1. Residue-class restriction
+    converts such maps to finitely many integral polynomial maps, and taking all
+    coordinate permutations preserves the arity bound. The upper bounds already
+    have integral polynomial witnesses. The proof follows the Lean development
+    and can differ in intermediate arguments from the paper. There is no
+    remaining density hypothesis on the compared theorem.
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: >-
+    The author reports reviewing the strategy and selected arguments. Detailed
+    manual review of the technical lower bound remains incomplete. The source
+    candidate passed Lean, the axiom audit, Comparator, con-ron and NanoDa in
+    https://github.com/mandolin/mandolin-maths-four-cubes-minimum-lean/actions/runs/49385441648 .
+    The proof uses only propext, Classical.choice and Quot.sound. The sole
+    deliberate placeholder is in Challenge.lean. No independent human peer
+    review or Palomar registration is claimed.
+alignment:
+  namespace: "FourCubesMinimum.Palomar"
+  statements:
+    - source: "Preprint v1.1, Section 1, Theorem on page 1 and the ensuing variants"
+      lean: "FourCubesMinimum.Palomar.sharp_parameters"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        SharpParameters conjoins the two IsLeast assertions for 10 and 11.
+        Solution supplies DensityInputs over the rationals, then applies
+        FourCubesStatement.sharp_parameters with the same definitions.
+acknowledgements: "Lean, Mathlib, Tau Ceti contributors, Bastiaan J. Braams and the maintainers of the proof-checking tools."

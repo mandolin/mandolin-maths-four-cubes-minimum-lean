@@ -10,7 +10,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.Int.NatAbs
 
-public section
+@[expose] public section
 
 namespace IntegerBoxSieve
 

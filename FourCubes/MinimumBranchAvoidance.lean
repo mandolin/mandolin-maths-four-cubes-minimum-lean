@@ -1,8 +1,12 @@
-import FourCubes.MinimumDirection
-import FourCubes.MinimumPrimitiveLine
-import Mathlib.Data.Nat.PrimeFin
-import Mathlib.Data.ZMod.Basic
-import Mathlib.RingTheory.Polynomial.RationalRoot
+module
+
+public import FourCubes.MinimumDirection
+public import FourCubes.MinimumPrimitiveLine
+public import Mathlib.Data.Nat.PrimeFin
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.RingTheory.Polynomial.RationalRoot
+
+@[expose] public section
 
 namespace FourCubes.Minimum
 
