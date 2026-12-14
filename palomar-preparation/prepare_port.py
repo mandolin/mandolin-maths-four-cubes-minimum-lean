@@ -52,6 +52,11 @@ def port(p):
         # This is a change to visibility, not to a defining expression.
         s,n=re.subn(r"(?m)^private ((?:noncomputable )?def )",r"\1",s)
         assert n==16,(p,n)
+        replace_once("private structure SixFactors (R : Type*) where",
+                     "structure SixFactors (R : Type*) where")
+        # Preserve explicit integer type on zero factors in the degeneracy proof.
+        s,n=re.subn(r"(?m)(have h[1-6] : \(factors p\)\.h[1-6] = scalar) 0 := by",r"\1 (0 : ℤ) := by",s)
+        assert n==6,(p,n)
     if p.name=="ChebotarevBridge.lean":
         # New Tau Ceti exposes the exact consequences through public lemmas;
         # do not unfold opaque cross-module definitions.
