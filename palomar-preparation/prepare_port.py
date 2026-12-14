@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Prepare a deterministic experimental Palomar port of the proved source.
+This only creates a separate staging directory; it never edits main or uploads to Palomar.
+"""
+import hashlib,json,re,shutil,subprocess,sys
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+out=Path(sys.argv[1]).resolve()
+assert not out.exists()
+out.mkdir(parents=True)
+baseline="e3798b47801326642cb07a4144659451c6d20438"
+subprocess.run(["git","diff","--exit-code",baseline,"HEAD","--","FourCubes","FourCubes.lean","POLY","TauCeti","ChebotarevBridge.lean"],cwd=root,check=True)
+for p in ("FourCubes","POLY","third-party"):
+    shutil.copytree(root/p,out/p)
+for p in ("FourCubes.lean","ChebotarevBridge.lean","LICENSE","NOTICE"):
+    shutil.copy2(root/p,out/p)
+# The old local adapted Kronecker file has a TauCeti-prefixed module path.
+# Keep its mathematical contents, but give it a project-owned import path
+# to avoid colliding with the upstream Lake library's namespace.
+shutil.copy2(root/"TauCeti/RingTheory/MvPolynomial/Kronecker.lean",out/"FourCubes/Kronecker.lean")
+def port(p):
+    s=p.read_text(encoding="utf-8")
+    old=s
+    s=s.replace("import TauCeti.RingTheory.MvPolynomial.Kronecker","import FourCubes.Kronecker")
+    if p.name=="ChebotarevBridge.lean":
+        s=s.replace("import Definitions.hex_78.hex_8e.Def_TauCeti_NumberTheory_ArithmeticDirichletSeries_NaturalDensity",
+                    "import TauCeti.NumberTheory.ArithmeticDirichletSeries.NaturalDensity\nimport TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting")
+        s=s.replace("import Definitions.hex_87.hex_3c.Def_TauCeti_NumberTheory_Chebotarev_FrobeniusPrimeSet",
+                    "import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet")
+        assert "Definitions.hex_" not in s
+    # Header changes only, never replace a theorem or a proof expression.
+    # All project imports are single-line imports. Keep the initial licence
+    # comments before the module marker and preserve the original body.
+    imports=list(re.finditer(r"(?m)^(?:public )?import [A-Za-z0-9_.]+[ \t]*$",s))
+    assert imports,(p,"no import header")
+    first,last=imports[0].start(),imports[-1].end()
+    prefix,header,body=s[:first],s[first:last],s[last:]
+    if not re.search(r"(?m)^module[ \t]*$",prefix):prefix+="module\n\n"
+    header=re.sub(r"(?m)^import ","public import ",header)
+    if not re.search(r"(?m)^(?:@\[expose\] )?public section[ \t]*$",body):
+        body="\n\n@[expose] public section"+body
+    else:
+        body=re.sub(r"(?m)^public section[ \t]*$","@[expose] public section",body,count=1)
+    s=prefix+header+body
+    assert re.search(r"(?m)^module[ \t]*$",s)
+    assert len(s.splitlines())<=10000,(p,"source line limit")
+    p.write_text(s,encoding="utf-8")
+    return {"file":str(p.relative_to(out)),"before":hashlib.sha256(old.encode()).hexdigest(),"after":hashlib.sha256(s.encode()).hexdigest()}
+records=[port(p) for p in sorted(out.rglob("*.lean"))]
+for p in ("Challenge.lean","Solution.lean","lakefile.toml","lake-manifest.json","lean-toolchain","comparator.json"):
+    shutil.copy2(root/"palomar-preparation"/p,out/p)
+# Diagnostic module deliberately separate from the Challenge.
+(out/"PalomarUpstreamCheck.lean").write_text("""module
+public import TauCeti.NumberTheory.Chebotarev.PrimeCounting.FrobeniusPrimeCount
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
+
+#print axioms TauCeti.tendsto_primeCount_univ_atTop
+#print axioms NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet
+""")
+(out/"port-report.json").write_text(json.dumps({"status":"experimental port; no verified verdict yet","baseline":baseline,"files":records,"upstream":"1f9b4414105d86e487a4ac4c3d3397076a44d0d2"},indent=2)+"\n")
+print("PORT_PREPARED",len(records),"source modules")

@@ -1,0 +1,98 @@
+name: Palomar minimum - private source port and closed proof audit
+on:
+  push:
+    branches: [palomar-preparation]
+    paths:
+      - 'palomar-preparation/**'
+      - '.github/workflows/palomar-minimum-port.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: palomar-minimum-port
+  cancel-in-progress: false
+jobs:
+  port:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Generate an isolated candidate from the accepted source
+        run: |
+          set -euo pipefail
+          mkdir -p palomar-port-report
+          python3 palomar-preparation/prepare_port.py palomar-candidate | tee palomar-port-report/prepare.log
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+      - name: Install the pinned new toolchain and inspect dependencies
+        working-directory: palomar-candidate
+        run: |
+          set -euo pipefail
+          elan toolchain install leanprover/lean4:v4.35.0
+          lean --version | tee ../palomar-port-report/toolchain.log
+          lake exe cache get 2>&1 | tee ../palomar-port-report/mathlib-cache.log
+          git -C .lake/packages/TauCeti rev-parse HEAD | tee ../palomar-port-report/tauceti-pin.txt
+          test "$(cat ../palomar-port-report/tauceti-pin.txt)" = "1f9b4414105d86e487a4ac4c3d3397076a44d0d2"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "074063781836922cb02701cd12943c9f51731afa"
+      - name: Verify the actual upstream theorem proofs independently
+        working-directory: palomar-candidate
+        run: |
+          set -euo pipefail
+          lake build +TauCeti.NumberTheory.Chebotarev.PrimeCounting.FrobeniusPrimeCount 2>&1 | tee ../palomar-port-report/upstream-build.log
+          lake env lean PalomarUpstreamCheck.lean 2>&1 | tee ../palomar-port-report/upstream-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('../palomar-port-report/upstream-axioms.log').read_text()
+          for n in ('TauCeti.tendsto_primeCount_univ_atTop','NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet'):
+              m=re.search(r"'"+re.escape(n)+r"' depends on axioms:\s*\[([^\]]*)\]",s)
+              assert m and {x.strip() for x in m[1].split(',')}<={'propext','Classical.choice','Quot.sound'},(n,s)
+          print('UPSTREAM_CLOSED_PROOFS_OK')
+          PY
+      - name: Build the ported minimum proof and exact independent statement
+        working-directory: palomar-candidate
+        run: |
+          set -euo pipefail
+          lake build Solution 2>&1 | tee ../palomar-port-report/solution-build.log
+          lake build Challenge 2>&1 | tee ../palomar-port-report/challenge-build.log
+          cat > Audit.lean <<'LEAN'
+          import Solution
+          #print axioms FourCubesMinimum.Palomar.sharp_parameters
+          LEAN
+          lake env lean Audit.lean 2>&1 | tee ../palomar-port-report/final-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('../palomar-port-report/final-axioms.log').read_text()
+          m=re.search(r"'FourCubesMinimum\.Palomar\.sharp_parameters' depends on axioms:\s*\[([^\]]*)\]",s)
+          assert m and {x.strip() for x in m[1].split(',')}<={'propext','Classical.choice','Quot.sound'},s
+          print('UNCONDITIONAL_MINIMUM_LEAN_PROOF_OK')
+          PY
+      - name: Run local Comparator if the closed Lean build succeeded
+        working-directory: palomar-candidate
+        run: |
+          set -euo pipefail
+          lake comparator --config comparator.json 2>&1 | tee ../palomar-port-report/comparator.log
+      - name: Save candidate source and diagnostic evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p palomar-port-report
+          if test -d palomar-candidate; then
+            tar --exclude=.lake --exclude=Audit.lean -czf palomar-port-report/candidate-source.tar.gz -C palomar-candidate .
+          fi
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: minimum-palomar-port
+          path: palomar-port-report/
+          retention-days: 30
